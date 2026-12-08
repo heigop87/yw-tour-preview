@@ -3,12 +3,25 @@
 const { T } = window.tour;
 const D = await (await fetch('mock-analytics.json')).json();
 const DAY = 86400000;
-const NAME = id => T.scenes[id].name;
+const NAME = id => T.scenes[id]?.name || 'Tour';
 const fmt = s => s >= 3600 ? `${Math.floor(s / 3600)}h ${Math.floor(s % 3600 / 60)}m` : s >= 60 ? `${Math.floor(s / 60)}m ${s % 60}s` : `${s}s`;
 const ago = t => { const h = (D.now - t) / 3600000; return h < 1 ? 'Just now' : h < 24 ? `${Math.round(h)}h ago` : `${Math.round(h / 24)}d ago`; };
 const pct = x => Math.round(x * 100) + '%';
 const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
-const esc = s => String(s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]);
+const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);
+const safeHost = h => { const s = String(h || '').trim().toLowerCase(); return /^[a-z0-9](?:[a-z0-9.-]{0,98}[a-z0-9])?$/.test(s) && !s.includes('..') ? s : 'yourwebsite.com'; };
+async function copyText(text) {
+  if (navigator.clipboard?.writeText) {
+    try { await navigator.clipboard.writeText(text); return true; } catch {}
+  }
+  try {
+    const ta = document.createElement('textarea');
+    ta.value = text; ta.setAttribute('readonly', '');
+    ta.style.cssText = 'position:fixed;left:-9999px;top:0;opacity:0';
+    document.body.appendChild(ta); ta.select();
+    const ok = document.execCommand('copy'); ta.remove(); return ok;
+  } catch { return false; }
+}
 
 // ---------- numbers ----------
 function stats(sessions) {
@@ -39,12 +52,30 @@ function rebuildData() {
   const mergedLeads = D.leads.slice();
   try {
     const saved = JSON.parse(localStorage.getItem('yw_preview_leads_' + TOUR_KEY) || '[]');
-    saved.forEach((item, idx) => {
-      if (!item?.lead || !item?.session) return;
-      const t = D.now - (idx + 1) * 60000;
-      mergedSessions.push({ ...item.session, t });
-      mergedLeads.unshift({ ...item.lead, enquired: t });
-    });
+    if (Array.isArray(saved)) {
+      saved.slice(0, 20).forEach((item, idx) => {
+        if (!item?.lead || !item?.session || typeof item.lead !== 'object' || typeof item.session !== 'object') return;
+        const vid = String(item.lead.vid || '').slice(0, 60);
+        const name = String(item.lead.name || '').trim().slice(0, 120);
+        const email = String(item.lead.email || '').trim().slice(0, 160);
+        if (!vid || !name || !email) return;
+        const rawSamples = Array.isArray(item.session.s) ? item.session.s : [];
+        const cleanSamples = rawSamples.filter(r => Array.isArray(r) && T.scenes[r[0]] && Number.isFinite(Number(r[1])) && Number.isFinite(Number(r[2]))).map(r => [r[0], Number(r[1]), Number(r[2])]);
+        const t = D.now - (idx + 1) * 60000;
+        const status = ['New', 'Viewing booked', 'Contacted'].includes(item.lead.status) ? item.lead.status : 'New';
+        const source = item.lead.source === 'dealer_website' ? 'dealer_website' : 'yachtway';
+        mergedSessions.push({ sid: String(item.session.sid || vid).slice(0, 60), vid, t, s: cleanSamples.length ? cleanSamples : [[T.first, 0, 0]] });
+        mergedLeads.unshift({
+          vid, name, email,
+          phone: String(item.lead.phone || '').trim().slice(0, 40),
+          status,
+          message: String(item.lead.message || '').trim().slice(0, 1500),
+          source,
+          sourceHost: source === 'dealer_website' ? safeHost(item.lead.sourceHost) : 'yachtway.com',
+          enquired: t,
+        });
+      });
+    }
   } catch {}
   for (const s of mergedSessions) (allByVid[s.vid] ||= []).push(s);
   for (const ss of Object.values(allByVid)) ss.sort((a, b) => a.t - b.t);
@@ -256,7 +287,8 @@ button.o-row,a.o-row{cursor:pointer}
 button.o-row:hover,a.o-row:hover{background:var(--fill)}
 button.o-row:active{background:var(--fillP)}
 .o-group>li+li>.o-row::before{content:"";position:absolute;top:0;right:0;left:var(--inset,58px);border-top:.5px solid var(--sep)}
-.o-main{display:flex;flex:1 1 0;min-width:0;flex-direction:column;gap:2px}
+.o-main{display:flex;flex:1 1 0;min-width:0;flex-direction:column;gap:2px;overflow-wrap:anywhere;word-break:break-word}
+.o-t2,.o-sheet p{overflow-wrap:anywhere;word-break:break-word}
 .o-trail{display:flex;flex:none;align-items:center;gap:8px;color:var(--label2)}
 .o-chev{color:var(--label3);display:flex}
 .o-btn{display:inline-flex;align-items:center;justify-content:center;gap:6px;min-height:44px;padding:0 16px;border:0;border-radius:12px;font:600 15px Figtree,sans-serif;
@@ -279,14 +311,14 @@ animation:o-grow 800ms ${EASE} both;animation-delay:calc(120ms + var(--i,0) * 60
 color:var(--label2);font:inherit;text-align:left;cursor:pointer;transition:background 160ms,color 160ms}
 .o-switch button[aria-pressed=true]{background:#fff;color:var(--label);box-shadow:0 1px 3px rgba(16,24,40,.12)}
 .o-switch strong{font-size:20px;line-height:25px;font-weight:600;font-variant-numeric:tabular-nums}
-.o-chips{display:flex;gap:6px;overflow-x:auto;scrollbar-width:none;margin:0 0 12px}
-.o-chip{flex:none;height:32px;padding:0 14px;border:0;border-radius:16px;background:var(--fill);color:var(--label);font:inherit;font-size:15px;cursor:pointer;white-space:nowrap}
+.o-chips{display:flex;flex-wrap:wrap;gap:6px;margin:0 0 12px}
+.o-chip{flex:none;height:30px;padding:0 12px;border:0;border-radius:16px;background:var(--fill);color:var(--label);font:inherit;font-size:13px;cursor:pointer;white-space:nowrap}
 .o-chip[aria-pressed=true]{background:var(--tint);color:#fff;font-weight:600}
 .o-av{display:flex;align-items:center;justify-content:center;width:36px;height:36px;border-radius:50%;flex:none;font:600 13px Figtree,sans-serif;color:#fff}
 .o-av.Hot{background:linear-gradient(135deg,#ff9f0a,#ff375f)}.o-av.Warm{background:linear-gradient(135deg,#ffd426,#ff9f0a)}.o-av.Cool{background:linear-gradient(135deg,#aeb4d6,#727279)}
 .o-av.lg{width:56px;height:56px;font-size:19px}
 .o-backbtn{display:inline-flex;align-items:center;gap:2px;min-height:44px;margin:0 0 4px -8px;padding:0 6px;border:0;background:none;font:inherit;font-size:17px;color:var(--tint);cursor:pointer}
-.o-quote{position:relative;margin:12px 0 0;padding:12px 14px;border-radius:16px 16px 16px 4px;background:var(--fill);font-size:15px;line-height:21px}
+.o-quote{position:relative;margin:12px 0 0;padding:12px 14px;border-radius:16px 16px 16px 4px;background:var(--fill);font-size:15px;line-height:21px;overflow-wrap:anywhere;word-break:break-word}
 .o-stats{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px}
 .o-stats>div{display:flex;flex-direction:column;gap:2px}
 .o-visit[data-playing] .o-tile{background:var(--tint);color:#fff}
@@ -319,17 +351,17 @@ pointer-events:none;box-shadow:0 2px 8px rgba(0,0,0,.25);font-variant-numeric:ta
 .o-path{position:absolute;inset:0;width:100%;height:100%;pointer-events:none;z-index:1}
 .o-toast{position:fixed;left:50%;bottom:32px;transform:translateX(-50%);z-index:50;display:flex;align-items:center;gap:8px;padding:12px 16px;border-radius:14px;
 background:rgba(18,18,22,.92);backdrop-filter:blur(20px);color:#fff;font:500 15px Figtree,sans-serif;box-shadow:0 12px 32px rgba(0,0,0,.3);animation:o-rise 300ms ${EASE} both}
-.o-modal{position:fixed;inset:0;z-index:40;display:grid;place-items:center;background:rgba(0,0,0,.4);animation:o-fade 200ms both}
-.o-sheet{width:min(520px,94vw);max-height:88vh;overflow:auto;padding:24px;border-radius:20px;background:#f2f2f5;color:#121216;font:400 15px/21px Figtree,sans-serif;animation:o-rise 360ms ${EASE} both}
+.o-modal{position:fixed;inset:0;z-index:40;display:grid;place-items:center;padding:16px;background:rgba(0,0,0,.4);animation:o-fade 200ms both}
+.o-sheet{width:min(520px,100%);max-height:100%;overflow:auto;padding:24px;border-radius:20px;background:#f2f2f5;color:#121216;font:400 15px/21px Figtree,sans-serif;animation:o-rise 360ms ${EASE} both}
 .o-sheet .o-kpis{grid-template-columns:repeat(3,minmax(0,1fr));margin:16px 0}
 .o-sheet .o-kpi{cursor:default}.o-sheet .o-kpi:hover{transform:none;box-shadow:none}
 @media (max-width:640px){
  #owner{top:auto;width:100%;height:60vh;border-radius:20px 20px 0 0;box-shadow:0 -12px 40px rgba(0,0,0,.3);transition:height 300ms ${EASE}}
- #owner.tall{height:92vh}
+ #owner.tall{height:min(92vh,calc(100vh - 64px))}
  .o-grab{display:block;width:100%;height:20px;border:0;background:none;cursor:pointer;flex:none;position:relative}
  .o-grab::after{content:"";position:absolute;top:8px;left:50%;width:36px;height:5px;margin-left:-18px;border-radius:3px;background:rgba(60,60,67,.3)}
  .o-head{padding-top:4px}
- body.owner .top{right:12px}body.owner #map{display:none}body.owner .brand{display:none}
+ body.owner .top{left:12px;right:12px}body.owner #map{display:none}body.owner .brand{display:none}
 }
 @media (prefers-reduced-motion:reduce){#owner *,.o-toast,.o-sheet{animation:none!important;transition:none!important}}
 `;
@@ -346,7 +378,8 @@ el.innerHTML = `<button class="o-grab" aria-label="Expand"></button>
 <footer><span class="o-sub">Heat on 360</span><span class="o-legend"></span><button class="o-sw" id="heatT" role="switch" aria-checked="false" aria-label="Heat on 360"></button></footer>`;
 document.body.appendChild(el);
 const body = el.querySelector('#obody');
-el.querySelector('.o-grab').onclick = () => el.classList.toggle('tall');
+const grabBtn = el.querySelector('.o-grab');
+grabBtn.onclick = () => { const tall = el.classList.toggle('tall'); grabBtn.setAttribute('aria-label', tall ? 'Collapse' : 'Expand'); };
 el.querySelectorAll('#tabs button').forEach(b => b.onclick = () => tab(b.dataset.t));
 el.querySelectorAll('#range button').forEach(b => b.onclick = () => setRange(+b.dataset.r));
 el.querySelector('#heatT').onclick = () => setHeat(!heatOn);
@@ -406,13 +439,13 @@ function overview() {
     return d ? `<span class="o-delta ${d > 0 ? 'up' : 'dn'}">${d > 0 ? '↑' : '↓'} ${Math.abs(d)}%</span>` : '';
   };
   const todo = [];
-  if (hot.length) todo.push(['flame', 't-red', `Call ${hot.length} hot ${hot.length > 1 ? 'leads' : 'lead'}`, `${hot[0].name} toured ${hot[0].ss.length} times`, 'go', () => { leadFilter = 'Hot'; tab('leads'); }]);
-  if (webLeads.length) todo.push(['mail', 't-blue', `${webLeads.length} ${webLeads.length > 1 ? 'inquiries' : 'inquiry'} from your website`, `Review ${webLeads[0].sourceHost || 'yourwebsite.com'} buyer paths`, 'go', () => { leadFilter = 'Your website'; tab('leads'); }]);
-  if (low) todo.push(['compass', 't-orange', `${pct(P.st.reach(low))} reach the ${NAME(low)}`, 'Link it from a busier spot', 'go', () => { window.tour.go(low); hl(low); }]);
+  if (hot.length) todo.push(['flame', 't-red', `Call ${hot.length} hot ${hot.length > 1 ? 'leads' : 'lead'}`, `${esc(hot[0].name)} toured ${hot[0].ss.length} times`, 'go', () => { leadFilter = 'Hot'; tab('leads'); }]);
+  if (webLeads.length) todo.push(['mail', 't-blue', `${webLeads.length} ${webLeads.length > 1 ? 'inquiries' : 'inquiry'} from your website`, `Review ${esc(webLeads[0].sourceHost || 'yourwebsite.com')} buyer paths`, 'go', () => { leadFilter = 'Your website'; tab('leads'); }]);
+  if (low) todo.push(['compass', 't-orange', `${pct(P.st.reach(low))} reach the ${esc(NAME(low))}`, 'Link it from a busier spot', 'go', () => { window.tour.go(low); hl(low); }]);
   if (P.returning.length) todo.push(['back', 't-indigo', `${P.returning.length} came back without inquiring`, embedInquire ? 'Contact Seller button is active on embeds' : 'Turn on Contact Seller for embedded 3D Tours', embedInquire ? 'go' : 'apply', () => {
     if (!embedInquire) { embedInquire = true; toast('Contact Seller button turned on for embedded 3D Tours.'); } else { tab('share'); }
   }]);
-  todo.push(['star', 't-green', `Use the ${NAME(top)} as the cover photo`, `${pct(P.st.share(top))} of all viewing time`, 'go', async () => { await window.tour.go(top); if (!heatOn) setHeat(true); }]);
+  todo.push(['star', 't-green', `Use the ${esc(NAME(top))} as the cover photo`, `${pct(P.st.share(top))} of all viewing time`, 'go', async () => { await window.tour.go(top); if (!heatOn) setHeat(true); }]);
   todo.push(['doc', 't-teal', 'Send the seller a report', `${P.kpi.viewers} people toured the boat`, 'go', report]);
 
   body.innerHTML = `
@@ -474,10 +507,10 @@ function chart() {
 // ranked bars; hover lights the pin on the deck plan, tap jumps there
 function barList(ids, value, meta, share) {
   const top = Math.max(...ids.map(share)) || 1;
-  return `<ol class="o-bars">${ids.map((id, i) => `<li style="--i:${i}"><button data-id="${id}">
-    <span class="o-bar-head"><span class="o-sub nm">${NAME(id)}</span><span class="o-hl o-num">${value(id)}</span></span>
+  return `<ol class="o-bars">${ids.map((id, i) => `<li style="--i:${i}"><button data-id="${esc(id)}">
+    <span class="o-bar-head"><span class="o-sub nm">${esc(NAME(id))}</span><span class="o-hl o-num">${esc(value(id))}</span></span>
     <span class="o-track"><span style="width:${Math.max(share(id) / top * 100, .5)}%"></span></span>
-    ${meta ? `<span class="o-fn o-l2">${meta(id)}</span>` : ''}</button></li>`).join('')}</ol>`;
+    ${meta ? `<span class="o-fn o-l2">${esc(meta(id))}</span>` : ''}</button></li>`).join('')}</ol>`;
 }
 function wireBars() {
   body.querySelectorAll('.o-bars button').forEach(b => {
@@ -487,9 +520,10 @@ function wireBars() {
 }
 
 // ---------- leads ----------
-const initials = n => n.split(' ').map(w => w[0]).join('').slice(0, 2);
-const statusBadge = s => `<span class="o-badge ${s === 'New' ? 'b-tint' : s === 'Viewing booked' ? 'b-green' : 'b-gray'}">${s}</span>`;
-const scoreBadge = s => `<span class="o-badge ${s === 'Hot' ? 'b-red' : s === 'Warm' ? 'b-orange' : 'b-gray'}">${s}</span>`;
+const initials = n => esc((String(n || '').trim().split(/\s+/).filter(Boolean).map(w => w[0]).join('').slice(0, 2) || '?').toUpperCase());
+const safeScore = s => ['Hot', 'Warm', 'Cool'].includes(s) ? s : 'Cool';
+const statusBadge = s => `<span class="o-badge ${s === 'New' ? 'b-tint' : s === 'Viewing booked' ? 'b-green' : 'b-gray'}">${esc(s)}</span>`;
+const scoreBadge = s => { const sc = safeScore(s); return `<span class="o-badge ${sc === 'Hot' ? 'b-red' : sc === 'Warm' ? 'b-orange' : 'b-gray'}">${esc(sc)}</span>`; };
 const sourceBadge = (L, full) => L.source === 'dealer_website'
   ? `<span class="o-badge b-blue">${full ? `From your website (${esc(L.sourceHost || 'yourwebsite.com')})` : 'Your website'}</span>`
   : `<span class="o-badge b-gray">${full ? 'From YachtWay' : 'YachtWay'}</span>`;
@@ -499,26 +533,31 @@ function leads() {
   const list = P.leads.filter(L => match(L, leadFilter));
   const n = f => P.leads.filter(L => match(L, f)).length;
   body.innerHTML = `<div class="o-chips">${F.map(f => `<button class="o-chip" data-f="${f}" aria-pressed="${f === leadFilter}">${f} ${n(f)}</button>`).join('')}</div>
-    ${list.length ? `<ul class="o-group" style="--inset:64px">${list.map((L, i) => `<li class="o-rise" style="--i:${i}"><button class="o-row" data-v="${L.vid}">
-      <span class="o-av ${L.score}">${initials(L.name)}</span>
-      <span class="o-main"><span class="o-sub" style="font-weight:600">${esc(L.name)}</span>
-      <span class="o-fn o-l2">${L.ss.length} ${L.ss.length > 1 ? 'visits' : 'visit'} · ${fmt(L.st.total)} · ${NAME(L.st.byTime[0])}</span>
+    ${list.length ? `<ul class="o-group" style="--inset:64px">${list.map((L, i) => `<li class="o-rise" style="--i:${i}"><button class="o-row" data-v="${esc(L.vid)}">
+      <span class="o-av ${safeScore(L.score)}">${initials(L.name)}</span>
+      <span class="o-main"><span class="o-sub" style="font-weight:600;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${esc(L.name)}</span>
+      <span class="o-fn o-l2">${L.ss.length} ${L.ss.length === 1 ? 'visit' : 'visits'} · ${fmt(L.st.total)} · ${esc(NAME(L.st.byTime[0]))}</span>
       <span style="display:flex;gap:4px;margin-top:3px">${sourceBadge(L, false)}</span></span>
       <span class="o-trail" style="flex-direction:column;align-items:flex-end;gap:4px">${scoreBadge(L.score)}<span class="o-cap o-l3">${ago(L.last)}</span></span>
       <span class="o-chev">${icon('chev', 16)}</span></button></li>`).join('')}</ul>`
     : `<p class="o-sub o-l2" style="text-align:center;padding:32px 0">No leads in this group yet.</p>`}
     <p class="o-fn o-l3" style="margin:12px 4px 0">Hot: 3 or more visits, or 5 minutes in the 3D Tour. Warm: 2 minutes or more.</p>`;
   body.querySelectorAll('.o-chip').forEach(b => b.onclick = () => { leadFilter = b.dataset.f; leads(); });
-  body.querySelectorAll('.o-row[data-v]').forEach(b => b.onclick = () => tab('lead', LEADS_ALL.find(L => L.vid === b.dataset.v)));
+  body.querySelectorAll('.o-row[data-v]').forEach(b => b.onclick = () => {
+    const found = LEADS_ALL.find(L => L.vid === b.dataset.v);
+    if (found) tab('lead', found);
+  });
 }
 function lead(L) {
+  if (!L) { tab('leads'); return; }
   const top = L.st.byTime.filter(id => L.st.time(id)).slice(0, 4);
   const points = [...new Set(L.st.byTime.slice(0, 3).flatMap(talk))].slice(0, 5);
   const when = t => new Date(t).toLocaleDateString('en-US', { weekday: 'short', day: 'numeric', month: 'short' }) + ', ' + new Date(t).toLocaleTimeString('en-US', { hour: 'numeric', minute: '2-digit' });
   const stops = s => s.s.map(r => r[0]).filter((id, i, a) => id !== a[i - 1]);
+  const mailHref = `mailto:${encodeURIComponent(L.email || '')}?subject=${encodeURIComponent(T.title)}`;
   body.innerHTML = `<button class="o-backbtn">${icon('chevL', 20)}<span>Leads</span></button>
     <div class="o-card o-rise" style="--i:0">
-      <div style="display:flex;gap:12px;align-items:center"><span class="o-av lg ${L.score}">${initials(L.name)}</span>
+      <div style="display:flex;gap:12px;align-items:center;min-width:0"><span class="o-av lg ${safeScore(L.score)}">${initials(L.name)}</span>
         <div class="o-main"><h3 class="o-t2" style="font-size:20px;line-height:25px">${esc(L.name)}</h3><span class="o-fn o-l2">${esc(L.email)}${L.phone ? ` · ${esc(L.phone)}` : ''}</span>
         <span style="display:flex;flex-wrap:wrap;gap:6px;margin-top:6px">${scoreBadge(L.score)}<span id="st">${statusBadge(L.status)}</span>${sourceBadge(L, true)}</span></div></div>
       <p class="o-quote">${esc(L.message)}<span class="o-cap o-l3" style="display:block;margin-top:4px">Inquired ${ago(L.enquired).toLowerCase()} · ${L.source === 'dealer_website' ? `via ${esc(L.sourceHost || 'yourwebsite.com')}` : 'via YachtWay'}</span></p>
@@ -527,18 +566,18 @@ function lead(L) {
       <div><span class="o-fn o-l2">Visits</span><span class="o-hl o-num" data-c="${L.ss.length}">0</span></div>
       <div><span class="o-fn o-l2">In tour</span><span class="o-hl o-num" data-t="${L.st.total}">0s</span></div>
       <div><span class="o-fn o-l2">Last visit</span><span class="o-hl">${ago(L.last)}</span></div></div>
-    <section class="o-sec" style="margin-top:24px"><div class="o-sec-head"><h3 class="o-hl">Visits</h3><span class="o-fn o-l2">Tap to replay</span></div>
-      <ul class="o-group o-rise" style="--i:2">${L.ss.slice().reverse().map((s, i) => `<li><button class="o-row o-visit" data-s="${L.ss.length - 1 - i}">
+    <section class="o-sec" style="margin-top:24px"><div class="o-sec-head"><h3 class="o-hl">Visits</h3><span class="o-fn o-l2">${L.ss.length ? 'Tap to replay' : 'No visits recorded'}</span></div>
+      ${L.ss.length ? `<ul class="o-group o-rise" style="--i:2">${L.ss.slice().reverse().map((s, i) => `<li><button class="o-row o-visit" data-s="${L.ss.length - 1 - i}">
         <span class="o-tile">${icon('play', 14)}</span>
         <span class="o-main"><span class="o-sub" style="font-weight:600">${when(s.t)}</span><span class="o-fn o-l2">${fmt(s.s.length)} · ${stops(s).length} ${stops(s).length === 1 ? 'spot' : 'spots'}</span>
-        <span class="o-dots">${stops(s).map(() => '<i></i>').join('')}</span></span></button></li>`).join('')}</ul></section>
-    <section class="o-sec"><div class="o-sec-head"><h3 class="o-hl">Where they spent time</h3></div>
-      <div class="o-card o-rise" style="--i:3">${barList(top, id => fmt(L.st.time(id)), null, L.st.share)}</div></section>
+        <span class="o-dots">${stops(s).map(() => '<i></i>').join('')}</span></span></button></li>`).join('')}</ul>` : ''}</section>
+    ${top.length ? `<section class="o-sec"><div class="o-sec-head"><h3 class="o-hl">Where they spent time</h3></div>
+      <div class="o-card o-rise" style="--i:3">${barList(top, id => fmt(L.st.time(id)), null, L.st.share)}</div></section>` : ''}
     <section class="o-sec"><div class="o-sec-head"><h3 class="o-hl">Talking points</h3><span class="o-fn o-l2" id="tpN"></span></div>
       <ul class="o-group o-rise" style="--i:4;--inset:50px">${points.map((p, i) => `<li><button class="o-row" role="checkbox" data-p="${i}" aria-checked="${L.checked.has(i)}">
-        <span class="o-check">${icon('tick', 12)}</span><span class="o-main o-sub">${p}</span></button></li>`).join('')}</ul>
+        <span class="o-check">${icon('tick', 12)}</span><span class="o-main o-sub">${esc(p)}</span></button></li>`).join('')}</ul>
       <p class="o-fn o-l3" style="margin:8px 4px 0">Based on 3D Tour visits from the browser they inquired from.</p></section>
-    <div class="o-actions"><a class="o-btn o-filled" href="mailto:${L.email}?subject=${encodeURIComponent(T.title)}">Email</a>
+    <div class="o-actions"><a class="o-btn o-filled" href="${mailHref}">Email</a>
       <button class="o-btn o-tinted" id="path">Path and heat</button><button class="o-btn o-gray" id="done"></button></div>`;
   countUp(body.querySelector('[data-c]'), L.ss.length, n => `${n}`);
   countUp(body.querySelector('[data-t]'), L.st.total, fmt);
@@ -554,22 +593,28 @@ function lead(L) {
   done.onclick = () => { L.prev ??= L.status; L.status = L.status === 'Contacted' ? L.prev : 'Contacted'; setDone(); toast(L.status === 'Contacted' ? `${L.name.split(' ')[0]} marked as contacted.` : 'Status restored.'); };
   body.querySelector('.o-backbtn').onclick = () => tab('leads');
   body.querySelector('#path').onclick = async () => {
+    if (!top.length) { toast('No recorded 3D Tour path for this lead.'); return; }
     stopReplay(); filter = L.vid; await window.tour.go(top[0]); overlay();
     if (!heatOn) await setHeat(true); else await window.tour.reload();
     toast(`Showing ${L.name.split(' ')[0]}'s path and heat.`);
   };
   wireBars();
-  body.querySelectorAll('.o-visit').forEach(b => b.onclick = () => playing?.btn === b ? stopReplay() : replay(L, L.ss[b.dataset.s], b));
+  body.querySelectorAll('.o-visit').forEach(b => b.onclick = () => {
+    const sess = L.ss[b.dataset.s];
+    if (!sess) return;
+    playing?.btn === b ? stopReplay() : replay(L, sess, b);
+  });
 }
 
 // walks the 360 through one visit, spot by spot, facing where they looked
 async function replay(L, s, btn) {
   stopReplay();
+  const seq = [];
+  for (const r of s.s || []) { if (!T.scenes[r[0]]) continue; if (seq.at(-1)?.id !== r[0]) seq.push({ id: r[0], rows: [] }); seq.at(-1).rows.push(r); }
+  if (!seq.length) return;
   const run = playing = { btn, stop: false };
   btn.dataset.playing = ''; btn.querySelector('.o-tile').innerHTML = icon('stop', 14);
   filter = L.vid;
-  const seq = [];
-  for (const r of s.s) { if (seq.at(-1)?.id !== r[0]) seq.push({ id: r[0], rows: [] }); seq.at(-1).rows.push(r); }
   overlay(seq.map(x => x.id));
   const dots = btn.querySelectorAll('.o-dots i');
   for (let i = 0; i < seq.length && !run.stop; i++) {
@@ -617,7 +662,7 @@ function spots() {
   const deckName = id => T.decks.find(d => d.id === T.scenes[id].deck)?.label;
   body.innerHTML = `<div class="o-switch">${Object.entries(M).map(([k, [label, v, g]]) => {
       const best = P.st.ids.slice().sort((a, b) => g(b) - g(a))[0];
-      return `<button data-m="${k}" aria-pressed="${k === spotMetric}"><span class="o-cap">${label}</span><strong>${v(best)}</strong><span class="o-cap" style="overflow:hidden;text-overflow:ellipsis;white-space:nowrap;max-width:100%">${NAME(best)}</span></button>`;
+      return `<button data-m="${k}" aria-pressed="${k === spotMetric}"><span class="o-cap">${label}</span><strong>${v(best)}</strong><span class="o-cap" style="overflow:hidden;text-overflow:ellipsis;white-space:nowrap;max-width:100%">${esc(NAME(best))}</span></button>`;
     }).join('')}</div>
     <div class="o-card o-rise">${barList(ids, val, id => `${deckName(id)} · ${spotMetric === 'time' ? `reached by ${pct(P.st.reach(id))}` : `${pct(P.st.share(id))} of time`}`, get)}</div>
     <p class="o-fn o-l3" style="margin:12px 4px 0">${hint} Hover a spot to find it on the plan, tap to go there.</p>`;
@@ -643,26 +688,33 @@ function report() {
   m.innerHTML = `<div class="o-sheet" role="dialog" aria-label="Seller report">
     <div class="o-head-row"><div><h2 class="o-t2">Your 3D Tour</h2><p class="o-fn" style="color:#727279">${esc(T.title)} · ${range}</p></div><span class="o-badge b-orange" style="background:#fef0c7;color:#b54708">Mock data</span></div>
     <ul class="o-kpis" style="grid-template-columns:repeat(${cards.length},minmax(0,1fr))">${cards.map(([v, l]) => `<li class="o-kpi" style="background:#fff"><span class="o-kv">${v}</span><span class="o-fn" style="color:#727279">${l}</span></li>`).join('')}</ul>
-    <p>Buyers spent the most time at the <b>${top3.slice(0, 2).join('</b>, <b>')}</b> and <b>${top3[2]}</b>, ${avg} per visit on average.</p>
-    <p style="margin-top:12px"><b>What we are doing next:</b> ${nextStep}</p>
+    <p>Buyers spent the most time at the <b>${esc(top3[0])}</b>, <b>${esc(top3[1])}</b> and <b>${esc(top3[2])}</b>, ${avg} per visit on average.</p>
+    <p style="margin-top:12px"><b>What we are doing next:</b> ${esc(nextStep)}</p>
     <div style="display:flex;gap:8px;margin-top:20px"><button class="o-btn o-filled" id="cp" style="flex:1;background:#4b0ea3;color:#fff">Copy text</button><button class="o-btn o-gray" id="cl" style="flex:1;background:rgba(118,118,128,.12)">Close</button></div></div>`;
   document.body.appendChild(m);
   m.onclick = e => e.target === m && m.remove();
   m.querySelector('#cl').onclick = () => m.remove();
-  m.querySelector('#cp').onclick = async () => { await navigator.clipboard.writeText(text); toast('Copied. Paste it into your email to the seller.'); };
+  m.querySelector('#cp').onclick = async () => { const ok = await copyText(text); toast(ok ? 'Copied. Paste it into your email to the seller.' : 'Could not copy automatically.'); };
 }
 
 window.addEventListener('message', e => {
-  if (e.data?.type !== 'yw-tour-lead') return;
+  if (e.origin !== location.origin || e.data?.type !== 'yw-tour-lead') return;
   rebuildData(); P = period(R); PREV = period(R, 1);
   el.querySelector('#nLeads').textContent = P.leads.length;
-  toast(`New inquiry from ${e.data.lead?.sourceHost || 'your website'}.`);
+  const host = safeHost(e.data.lead?.sourceHost);
+  toast(`New inquiry from ${host}.`);
   if (curTab === 'leads' || curTab === 'ins') tab(curTab);
 });
 
 tab('ins');
 export async function toggle(on) {
-  if (!on) { stopReplay(); filter = null; hl(null); if (heatOn) await setHeat(false); }
-  else { rebuildData(); P = period(R); PREV = period(R, 1); el.querySelector('#nLeads').textContent = P.leads.length; }
+  if (!on) {
+    stopReplay(); filter = null; hl(null);
+    document.querySelectorAll('.o-toast,.o-modal').forEach(n => n.remove());
+    if (heatOn) await setHeat(false);
+  } else {
+    rebuildData(); P = period(R); PREV = period(R, 1);
+    el.querySelector('#nLeads').textContent = P.leads.length;
+  }
   overlay();
 }

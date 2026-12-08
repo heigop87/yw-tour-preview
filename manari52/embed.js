@@ -1,6 +1,27 @@
 // Embed code + how-to, shared by the owner Embed tab and the guest Share sheet.
 // The iframe shows the tour; the plain link under it is what carries search credit back to YachtWay.
-const esc = s => String(s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]);
+const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);
+const safeUrl = u => {
+  const s = String(u || '').trim();
+  if (/^https?:\/\//i.test(s) || s.startsWith('/') || s.startsWith('./')) return s;
+  return location.origin + location.pathname;
+};
+async function copyText(text) {
+  if (navigator.clipboard?.writeText) {
+    try { await navigator.clipboard.writeText(text); return true; } catch {}
+  }
+  try {
+    const ta = document.createElement('textarea');
+    ta.value = text;
+    ta.setAttribute('readonly', '');
+    ta.style.cssText = 'position:fixed;left:-9999px;top:0;opacity:0';
+    document.body.appendChild(ta);
+    ta.select();
+    const ok = document.execCommand('copy');
+    ta.remove();
+    return ok;
+  } catch { return false; }
+}
 
 const css = document.createElement('style');
 css.textContent = `
@@ -43,15 +64,17 @@ const HOWTO = [
 
 export function embedPanel(el, { name, url, preview, guest, spot, spotName, inquire = true, onToggleInquire }) {
   let showInquire = inquire;
+  const cleanUrl = safeUrl(url);
+  const cleanPreview = preview ? safeUrl(preview) : '';
   const qs = () => showInquire ? '?embed=1' : '?embed=1&inquire=0';
   // phones always get a tall box: the 360 view reads better portrait than as a 16:9 strip
   const code = () => `<style>.yw-tour{position:relative;width:100%;aspect-ratio:16/9}@media (max-width:700px){.yw-tour{aspect-ratio:auto;height:80vh}}</style>
-<div class="yw-tour"><iframe src="${url}${qs()}" title="${esc(name)} 3D Tour" style="position:absolute;inset:0;width:100%;height:100%;border:0;border-radius:12px" loading="lazy" allow="fullscreen; autoplay; xr-spatial-tracking" allowfullscreen></iframe></div>
-<p style="font:14px/1.4 sans-serif;margin:8px 0 0"><a href="${url}">${esc(name)} 3D Tour</a> by <a href="https://www.yachtway.com">YachtWay</a></p>`;
+<div class="yw-tour"><iframe src="${esc(cleanUrl)}${qs()}" title="${esc(name)} 3D Tour" style="position:absolute;inset:0;width:100%;height:100%;border:0;border-radius:12px" loading="lazy" allow="fullscreen; autoplay; xr-spatial-tracking" allowfullscreen></iframe></div>
+<p style="font:14px/1.4 sans-serif;margin:8px 0 0"><a href="${esc(cleanUrl)}">${esc(name)} 3D Tour</a> by <a href="https://www.yachtway.com">YachtWay</a></p>`;
   const render = () => {
-    const prevHref = `embed-preview.html?name=${encodeURIComponent(name)}${showInquire ? '' : '&inquire=0'}`;
+    const prevHref = `embed-preview.html?name=${encodeURIComponent(name || 'Yacht')}${showInquire ? '' : '&inquire=0'}`;
     el.innerHTML = `<div class="ye">
-      ${spot ? `<section><h3>Share this spot</h3><p>The link opens the tour in the ${esc(spotName.toLowerCase())}, facing the way you are looking now.</p>
+      ${spot ? `<section><h3>Share this spot</h3><p>The link opens the tour in the ${esc((spotName || 'current spot').toLowerCase())}, facing the way you are looking now.</p>
         <div class="ye-row"><button class="ye-btn f" data-c="spot">Copy link to this spot</button></div></section>` : ''}
       <section><h3>Put this 3D Tour on your website</h3>
         <p>Copy the code and paste it into any page. The tour plays right on your page, fills a tall screen on phones, and the link under it opens the full tour on YachtWay.</p>
@@ -61,13 +84,16 @@ export function embedPanel(el, { name, url, preview, guest, spot, spotName, inqu
         <div class="ye-row"><button class="ye-btn f" data-c="code">Copy code</button><button class="ye-btn" data-c="link">Copy link</button></div></section>
       <section><h3>How to add it</h3><p>Pick your website builder.</p>
         <div class="ye-card">${HOWTO.map(([n, steps]) => `<details><summary>${n}</summary><ol>${steps.map(s => `<li>${esc(s)}</li>`).join('')}</ol></details>`).join('')}</div></section>
-      ${preview ? `<section><h3>Preview</h3><div class="ye-prev"><iframe src="${preview}${qs()}&host=yourwebsite.com" title="Preview" loading="lazy"></iframe></div></section>` : ''}
+      ${cleanPreview ? `<section><h3>Preview</h3><div class="ye-prev"><iframe src="${esc(cleanPreview)}${qs()}&host=yourwebsite.com" title="Preview" loading="lazy"></iframe></div></section>` : ''}
       <section><p>Do not modify the code or the link for the tour to work.</p></section></div>`;
     const tog = el.querySelector('#yeInq');
     if (tog) tog.onclick = () => { showInquire = !showInquire; onToggleInquire?.(showInquire); render(); };
-    el.querySelectorAll('[data-c]').forEach(b => b.onclick = () => {
+    el.querySelectorAll('[data-c]').forEach(b => b.onclick = async () => {
       const label = b.textContent;
-      navigator.clipboard.writeText(b.dataset.c === 'code' ? code() : b.dataset.c === 'spot' ? spot : url).then(() => { b.textContent = 'Copied'; setTimeout(() => b.textContent = label, 1500); });
+      const val = b.dataset.c === 'code' ? code() : b.dataset.c === 'spot' ? spot : cleanUrl;
+      const ok = await copyText(val);
+      b.textContent = ok ? 'Copied' : 'Copy failed';
+      setTimeout(() => b.textContent = label, 1500);
     });
   };
   render();
