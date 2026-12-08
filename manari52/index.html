@@ -126,6 +126,17 @@ body:not(.embed):not(.owner):not(.names):not(.screens):not(.measure) .inq-btn{di
 .st-field label .req{color:#b42318}
 .st-field input{width:100%;box-sizing:border-box;min-height:42px;border:1px solid #dcdfe6;border-radius:10px;padding:9px 12px;background:#fff;color:#121216;font:400 14px/20px Figtree,sans-serif;outline:none}
 .st-field input:focus{border-color:#4b0ea3;box-shadow:0 0 0 3px rgba(75,14,163,.12)}
+.st-field textarea{width:100%;box-sizing:border-box;min-height:84px;border:1px solid #dcdfe6;border-radius:10px;padding:10px 12px;background:#fff;color:#121216;font:400 14px/20px Figtree,sans-serif;outline:none;resize:none}
+.st-field textarea:focus{border-color:#4b0ea3;box-shadow:0 0 0 3px rgba(75,14,163,.12)}
+.st-or{display:flex;align-items:center;gap:14px;margin:14px 0;color:#8c8c92;font:500 12px/16px Figtree,sans-serif}
+.st-or::before,.st-or::after{content:"";flex:1;height:1px;background:#ececef}
+.st-call{width:100%;min-height:42px;padding:0 16px;border:1px solid #dcdfe6;border-radius:10px;background:#fff;color:#121216;font:600 14px Figtree,sans-serif;cursor:pointer;display:inline-flex;align-items:center;justify-content:center;gap:8px;text-decoration:none;transition:border-color .15s,background .15s}
+.st-call:hover{border-color:#c4b5fd;background:#faf8ff}
+.st-call.shown{border-color:#4b0ea3;color:#4b0ea3;background:#f8f5fd}
+.st-tabs{display:flex;padding:3px;gap:3px;border-radius:10px;background:#f2f2f5;margin:0 0 18px}
+.st-tabs button{flex:1;min-height:36px;border:0;border-radius:8px;background:transparent;color:#727279;font:500 13px Figtree,sans-serif;cursor:pointer;transition:background .15s,color .15s,box-shadow .15s}
+.st-tabs button[aria-pressed=true]{background:#fff;color:#121216;font-weight:600;box-shadow:0 1px 3px rgba(16,24,40,.1)}
+.st-card.narrow{width:min(480px,96vw)}
 .st-row2{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px}
 .st-check{display:flex;align-items:flex-start;gap:10px;font:400 13px/18px Figtree,sans-serif;color:#52525b;cursor:pointer;margin:4px 0 0}
 .st-check input{width:17px;height:17px;margin-top:2px;accent-color:#4b0ea3;flex:none;cursor:pointer}
@@ -209,9 +220,9 @@ body.names .pin,body.names .hop{cursor:grab;touch-action:none}
 <noscript><h1>Manari 52 virtual tour by YachtWay</h1><p>Walk through the Manari 52 in a 360 virtual tour by YachtWay: 12 spots across main deck, lower deck, with a deck map to move between them.</p><ul><li><a href="aft-deck/">Aft deck</a></li><li><a href="galley/">Galley</a></li><li><a href="helm/">Helm</a></li><li><a href="bow-lounge/">Bow lounge</a></li><li><a href="below-deck/">Below deck</a></li><li><a href="owners-fwd/">Owners fwd</a></li><li><a href="guest-cabin/">Guest cabin</a></li><li><a href="head/">Head</a></li></ul></noscript>
 <div id="viewer"></div>
 <div class="views tools" id="tools"><button data-v="names">Names</button><button data-v="screens">TVs</button><button data-v="measure">Measure</button></div>
-<div class="top"><span class="title" id="title"></span><div class="views" id="views"><button data-v="guest">Guest view</button><button data-v="owner">Owner view</button><button data-v="shoot">Shoot</button></div><span class="spot" id="spot"></span><button class="share" id="share">Share</button><button class="inq-btn" id="inqBtn" type="button">Book a Viewing</button><button class="fs" id="fs" aria-label="Full screen"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path class="o" d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5"/><path class="c" d="M9 4v5H4M15 4v5h5M9 20v-5H4M15 20v-5h5"/></svg></button></div>
+<div class="top"><span class="title" id="title"></span><div class="views" id="views"><button data-v="guest">Guest view</button><button data-v="owner">Owner view</button><button data-v="shoot">Shoot</button></div><span class="spot" id="spot"></span><button class="share" id="share">Share</button><button class="inq-btn" id="inqBtn" type="button">Contact Seller</button><button class="fs" id="fs" aria-label="Full screen"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path class="o" d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5"/><path class="c" d="M9 4v5H4M15 4v5h5M9 20v-5H4M15 20v-5h5"/></svg></button></div>
 <div class="sheet" id="sheet" hidden><div class="sheet-card" role="dialog" aria-label="Share 3D Tour"><div class="sheet-head"><h2>Share 3D Tour</h2><button class="sheet-x" id="sheetX" type="button" aria-label="Close">&times;</button></div><div class="sheet-body" id="sheetBody"></div></div></div>
-<div class="sheet" id="inqSheet" hidden><div class="st-card" id="stCard" role="dialog" aria-label="Schedule a Tour"></div></div>
+<div class="sheet" id="inqSheet" hidden><div class="st-card" id="stCard" role="dialog" aria-label="Contact Seller"></div></div>
 <button class="report" id="report">Report this website</button>
 <form class="rep" id="rep" hidden><strong>Report this website</strong><textarea id="repNote" placeholder="What is wrong with this site?" required></textarea><button>Send report</button></form>
 <a class="brand" id="brand" href="https://www.yachtway.com" target="_top" rel="noopener"><img src="logo.svg" alt="YachtWay" style="height:100%;display:block"></a>
@@ -578,19 +589,38 @@ setInterval(flush, 15000);
 addEventListener('pagehide', flush);
 document.addEventListener('visibilitychange', () => document.hidden && flush());
 
-// embedded Schedule a Tour modal matching YachtWay listing page ScheduleTourModal UI/UX
+// unified Contact Seller modal matching YachtWay listing page (Send Message + Call + Book a Viewing)
 const inqSheet = document.getElementById('inqSheet'), stCard = document.getElementById('stCard');
 const escHtml = s => String(s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]);
 const TIME_SLOTS = ['09:00', '10:00', '11:00', '12:00', '13:00', '14:00', '15:00', '16:00', '17:00', '18:00'];
 const fmt12 = t => { const [h, m] = t.split(':').map(Number); return `${h === 0 ? 12 : h > 12 ? h - 12 : h}:${String(m).padStart(2, '0')} ${h >= 12 ? 'pm' : 'am'}`; };
 const VESSEL_LOC = T.location || 'Miami, FL';
-function openScheduleTour() {
+const SELLER_PHONE = T.phone || '+1 (305) 555-0192';
+const PHONE_IC = '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M22 16.92v3a2 2 0 0 1-2.18 2 19.79 19.79 0 0 1-8.63-3.07 19.5 19.5 0 0 1-6-6 19.79 19.79 0 0 1-3.07-8.67A2 2 0 0 1 4.11 2h3a2 2 0 0 1 2 1.72 12.84 12.84 0 0 0 .7 2.81 2 2 0 0 1-.45 2.11L8.09 9.91a16 16 0 0 0 6 6l1.27-1.27a2 2 0 0 1 2.11-.45 12.84 12.84 0 0 0 2.81.7A2 2 0 0 1 22 16.92z"/></svg>';
+
+function openContactSeller(initialTab = 'message') {
   const today = new Date(); today.setHours(0, 0, 0, 0);
   const tomorrow = new Date(today.getTime() + 86400000);
   const maxDate = new Date(today.getTime() + 90 * 86400000);
+  let activeTab = initialTab;
   let tourType = 'in-person', selDate = new Date(tomorrow), selSlot = '10:00', viewMonth = new Date(selDate.getFullYear(), selDate.getMonth(), 1);
-  let fullName = '', email = '', phone = '', consent = false, errMsg = '';
+  let fullName = '', email = '', phone = '', msg = `Hello, I would like to know if the ${T.title} is still available.`, consent = false, phoneRevealed = false, errMsg = '';
   const sameDay = (a, b) => a && b && a.getFullYear() === b.getFullYear() && a.getMonth() === b.getMonth() && a.getDate() === b.getDate();
+
+  function saveLead({ status, message, extra = {} }) {
+    const p = viewer.getPosition();
+    const samples = sessionSamples.length ? sessionSamples.slice() : [[cur || T.first, Math.round(p.yaw * 1800 / Math.PI) / 10, Math.round(p.pitch * 1800 / Math.PI) / 10]];
+    const leadVid = 'W-' + VID + '-' + Math.random().toString(36).slice(2, 5);
+    const lead = { vid: leadVid, name: fullName.trim(), email: email.trim(), phone: phone.trim(), status, message, enquired: Date.now(), source: EMBED ? 'dealer_website' : 'yachtway', sourceHost: EMBED ? SOURCE_HOST : 'yachtway.com', ...extra };
+    const session = { sid: SID, vid: leadVid, t: STARTED_AT, s: samples };
+    try {
+      const key = 'yw_preview_leads_' + TOUR;
+      const saved = JSON.parse(localStorage.getItem(key) || '[]');
+      saved.unshift({ lead, session });
+      localStorage.setItem(key, JSON.stringify(saved.slice(0, 20)));
+    } catch {}
+    try { window.parent?.postMessage({ type: 'yw-tour-lead', tour: TOUR, lead, session }, '*'); } catch {}
+  }
 
   function renderCalendar() {
     const y = viewMonth.getFullYear(), m = viewMonth.getMonth();
@@ -617,6 +647,7 @@ function openScheduleTour() {
 
   function updateCalendar() {
     const calWrap = stCard.querySelector('#stCalWrap');
+    if (!calWrap) return;
     calWrap.innerHTML = renderCalendar();
     calWrap.querySelector('#stPrev').onclick = () => { viewMonth = new Date(viewMonth.getFullYear(), viewMonth.getMonth() - 1, 1); updateCalendar(); };
     calWrap.querySelector('#stNext').onclick = () => { viewMonth = new Date(viewMonth.getFullYear(), viewMonth.getMonth() + 1, 1); updateCalendar(); };
@@ -624,105 +655,146 @@ function openScheduleTour() {
       const [y, m, d] = b.dataset.d.split('-').map(Number);
       selDate = new Date(y, m, d);
       calWrap.querySelectorAll('[data-d]').forEach(x => x.classList.toggle('on', x === b));
-      stCard.querySelector('#stErr').textContent = '';
+      const eEl = stCard.querySelector('#stErr'); if (eEl) eEl.textContent = '';
     });
   }
 
-  function renderForm() {
-    stCard.innerHTML = `<div class="st-head"><h2>Schedule a Tour</h2><button class="sheet-x" id="stX" type="button" aria-label="Close">&times;</button></div>
-      <div class="st-body">
-        <form id="stForm" novalidate>
-          <input class="st-hp" name="company" tabindex="-1" autocomplete="off">
-          <div class="st-radios" role="radiogroup" aria-label="Tour type">
-            <button type="button" class="st-radio ${tourType === 'in-person' ? 'on' : ''}" data-type="in-person" role="radio" aria-checked="${tourType === 'in-person'}">
-              <span class="st-dot"></span><span><span class="st-rlbl">In-Person</span><span class="st-rdesc">${escHtml(VESSEL_LOC)}</span></span>
-            </button>
-            <button type="button" class="st-radio ${tourType === 'video-chat' ? 'on' : ''}" data-type="video-chat" role="radio" aria-checked="${tourType === 'video-chat'}">
-              <span class="st-dot"></span><span><span class="st-rlbl">Video Tour</span><span class="st-rdesc">Via FaceTime, Zoom</span></span>
-            </button>
-          </div>
-          <div class="st-dt">
-            <div id="stCalWrap"></div>
-            <div>
-              <div class="st-slots-hd"><strong>Available time slot</strong><span>Times are based on the vessel's local time zone.</span></div>
-              <div class="st-slots">${TIME_SLOTS.map(t => `<button type="button" class="st-slot ${selSlot === t ? 'on' : ''}" data-slot="${t}">${fmt12(t)}</button>`).join('')}</div>
-            </div>
-          </div>
-          <div class="st-field"><label for="stName">Full Name <span class="req">*</span></label><input id="stName" required autocomplete="name" value="${escHtml(fullName)}" placeholder="Enter full name"></div>
-          <div class="st-row2">
-            <div class="st-field"><label for="stEmail">Email <span class="req">*</span></label><input id="stEmail" type="email" required autocomplete="email" value="${escHtml(email)}" placeholder="name@example.com"></div>
-            <div class="st-field"><label for="stPhone">Phone <span class="req">*</span></label><input id="stPhone" type="tel" required autocomplete="tel" value="${escHtml(phone)}" placeholder="+1 (305) 555-0192"></div>
-          </div>
-          <label class="st-check"><input type="checkbox" id="stConsent" ${consent ? 'checked' : ''}><span><strong>Optional:</strong> I agree to receive emails from the dealer about this vessel and from YachtWay regarding relevant updates.</span></label>
-          <p class="st-err" id="stErr">${escHtml(errMsg)}</p>
-        </form>
-      </div>
-      <div class="st-foot">
-        <button type="button" class="st-btn st-btn-sec" id="stCancel">Cancel</button>
-        <button type="submit" form="stForm" class="st-btn st-btn-pri" id="stSubmit">Submit Request</button>
-      </div>`;
+  function syncInputs() {
+    const n = stCard.querySelector('#stName'), em = stCard.querySelector('#stEmail'), ph = stCard.querySelector('#stPhone');
+    const ms = stCard.querySelector('#stMsg'), cs = stCard.querySelector('#stConsent');
+    if (n) fullName = n.value;
+    if (em) email = em.value;
+    if (ph) phone = ph.value;
+    if (ms) msg = ms.value;
+    if (cs) consent = cs.checked;
+  }
 
-    const setErr = msg => { errMsg = msg; stCard.querySelector('#stErr').textContent = msg; };
-    const syncInputs = () => {
-      fullName = stCard.querySelector('#stName').value;
-      email = stCard.querySelector('#stEmail').value;
-      phone = stCard.querySelector('#stPhone').value;
-      consent = stCard.querySelector('#stConsent').checked;
-    };
+  function showSuccess(title, bodyText) {
+    stCard.classList.add('narrow');
+    stCard.innerHTML = `<div class="st-done">
+      <div class="st-done-ic"><svg width="32" height="32" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m5 12 5 5 9-10"/></svg></div>
+      <h3>${escHtml(title)}</h3>
+      <p>${escHtml(bodyText)}</p>
+      <span class="st-done-src">${EMBED ? `Lead tagged as ${escHtml(SOURCE_HOST)}` : 'Lead tagged as YachtWay'}</span>
+      <div class="st-done-act"><button type="button" class="st-btn st-btn-ghost" id="stDone">&larr; Back to 3D Tour</button></div>
+    </div>`;
+    stCard.querySelector('#stDone').onclick = () => inqSheet.hidden = true;
+  }
+
+  function renderForm() {
+    const isMsg = activeTab === 'message';
+    stCard.classList.toggle('narrow', isMsg);
+    stCard.setAttribute('aria-label', isMsg ? 'Contact Seller' : 'Schedule a Tour');
+    const tabsHtml = `<div class="st-tabs" role="tablist">
+      <button type="button" data-ct="message" aria-pressed="${isMsg}">Send Message</button>
+      <button type="button" data-ct="viewing" aria-pressed="${!isMsg}">Book a Viewing</button>
+    </div>`;
+
+    if (isMsg) {
+      stCard.innerHTML = `<div class="st-head"><h2>Contact Seller</h2><button class="sheet-x" id="stX" type="button" aria-label="Close">&times;</button></div>
+        <div class="st-body">
+          ${tabsHtml}
+          <form id="stForm" novalidate>
+            <input class="st-hp" name="company" tabindex="-1" autocomplete="off">
+            <div class="st-field"><label for="stName">Full Name <span class="req">*</span></label><input id="stName" required autocomplete="name" value="${escHtml(fullName)}" placeholder="Enter full name"></div>
+            <div class="st-row2">
+              <div class="st-field"><label for="stEmail">Email <span class="req">*</span></label><input id="stEmail" type="email" required autocomplete="email" value="${escHtml(email)}" placeholder="name@example.com"></div>
+              <div class="st-field"><label for="stPhone">Phone</label><input id="stPhone" type="tel" autocomplete="tel" value="${escHtml(phone)}" placeholder="+1 (305) 555-0192"></div>
+            </div>
+            <div class="st-field"><label for="stMsg">Message <span class="req">*</span></label><textarea id="stMsg" required maxlength="1500">${escHtml(msg)}</textarea></div>
+            <p class="st-err" id="stErr">${escHtml(errMsg)}</p>
+            <button type="submit" class="st-btn st-btn-pri" style="width:100%" id="stSubmit">Send Message</button>
+            <div class="st-or">or</div>
+            ${phoneRevealed
+              ? `<a class="st-call shown" href="tel:${SELLER_PHONE.replace(/[^+\d]/g, '')}">${PHONE_IC}<span>${escHtml(SELLER_PHONE)}</span></a>`
+              : `<button type="button" class="st-call" id="stCall">${PHONE_IC}<span>Call Seller</span></button>`}
+          </form>
+        </div>`;
+    } else {
+      stCard.innerHTML = `<div class="st-head"><h2>Schedule a Tour</h2><button class="sheet-x" id="stX" type="button" aria-label="Close">&times;</button></div>
+        <div class="st-body">
+          ${tabsHtml}
+          <form id="stForm" novalidate>
+            <input class="st-hp" name="company" tabindex="-1" autocomplete="off">
+            <div class="st-radios" role="radiogroup" aria-label="Tour type">
+              <button type="button" class="st-radio ${tourType === 'in-person' ? 'on' : ''}" data-type="in-person" role="radio" aria-checked="${tourType === 'in-person'}">
+                <span class="st-dot"></span><span><span class="st-rlbl">In-Person</span><span class="st-rdesc">${escHtml(VESSEL_LOC)}</span></span>
+              </button>
+              <button type="button" class="st-radio ${tourType === 'video-chat' ? 'on' : ''}" data-type="video-chat" role="radio" aria-checked="${tourType === 'video-chat'}">
+                <span class="st-dot"></span><span><span class="st-rlbl">Video Tour</span><span class="st-rdesc">Via FaceTime, Zoom</span></span>
+              </button>
+            </div>
+            <div class="st-dt">
+              <div id="stCalWrap"></div>
+              <div>
+                <div class="st-slots-hd"><strong>Available time slot</strong><span>Times are based on the vessel's local time zone.</span></div>
+                <div class="st-slots">${TIME_SLOTS.map(t => `<button type="button" class="st-slot ${selSlot === t ? 'on' : ''}" data-slot="${t}">${fmt12(t)}</button>`).join('')}</div>
+              </div>
+            </div>
+            <div class="st-field"><label for="stName">Full Name <span class="req">*</span></label><input id="stName" required autocomplete="name" value="${escHtml(fullName)}" placeholder="Enter full name"></div>
+            <div class="st-row2">
+              <div class="st-field"><label for="stEmail">Email <span class="req">*</span></label><input id="stEmail" type="email" required autocomplete="email" value="${escHtml(email)}" placeholder="name@example.com"></div>
+              <div class="st-field"><label for="stPhone">Phone <span class="req">*</span></label><input id="stPhone" type="tel" required autocomplete="tel" value="${escHtml(phone)}" placeholder="+1 (305) 555-0192"></div>
+            </div>
+            <label class="st-check"><input type="checkbox" id="stConsent" ${consent ? 'checked' : ''}><span><strong>Optional:</strong> I agree to receive emails from the dealer about this vessel and from YachtWay regarding relevant updates.</span></label>
+            <p class="st-err" id="stErr">${escHtml(errMsg)}</p>
+          </form>
+        </div>
+        <div class="st-foot">
+          <button type="button" class="st-btn st-btn-sec" id="stCancel">Cancel</button>
+          <button type="submit" form="stForm" class="st-btn st-btn-pri" id="stSubmit">Submit Request</button>
+        </div>`;
+    }
+
+    const setErr = m => { errMsg = m; const eEl = stCard.querySelector('#stErr'); if (eEl) eEl.textContent = m; };
     stCard.querySelector('#stX').onclick = () => inqSheet.hidden = true;
-    stCard.querySelector('#stCancel').onclick = () => inqSheet.hidden = true;
-    stCard.querySelectorAll('[data-type]').forEach(b => b.onclick = () => {
-      tourType = b.dataset.type;
-      stCard.querySelectorAll('[data-type]').forEach(x => {
-        const on = x === b;
-        x.classList.toggle('on', on);
-        x.setAttribute('aria-checked', on);
+    const cancelBtn = stCard.querySelector('#stCancel');
+    if (cancelBtn) cancelBtn.onclick = () => inqSheet.hidden = true;
+    stCard.querySelectorAll('[data-ct]').forEach(b => b.onclick = () => {
+      if (b.dataset.ct === activeTab) return;
+      syncInputs(); activeTab = b.dataset.ct; errMsg = ''; renderForm();
+    });
+    const callBtn = stCard.querySelector('#stCall');
+    if (callBtn) callBtn.onclick = () => { syncInputs(); phoneRevealed = true; renderForm(); };
+
+    if (!isMsg) {
+      stCard.querySelectorAll('[data-type]').forEach(b => b.onclick = () => {
+        tourType = b.dataset.type;
+        stCard.querySelectorAll('[data-type]').forEach(x => { const on = x === b; x.classList.toggle('on', on); x.setAttribute('aria-checked', on); });
       });
-    });
-    updateCalendar();
-    stCard.querySelectorAll('[data-slot]').forEach(b => b.onclick = () => {
-      selSlot = b.dataset.slot;
-      stCard.querySelectorAll('[data-slot]').forEach(x => x.classList.toggle('on', x === b));
-      setErr('');
-    });
+      updateCalendar();
+      stCard.querySelectorAll('[data-slot]').forEach(b => b.onclick = () => {
+        selSlot = b.dataset.slot;
+        stCard.querySelectorAll('[data-slot]').forEach(x => x.classList.toggle('on', x === b));
+        setErr('');
+      });
+    }
+
     stCard.querySelector('#stForm').onsubmit = e => {
       e.preventDefault(); syncInputs();
       if (stCard.querySelector('[name=company]').value) return;
-      if (!selDate) { setErr('Please select a date.'); return; }
-      if (!selSlot) { setErr('Please select a time slot.'); return; }
       if (!fullName.trim()) { setErr('Please enter your full name.'); stCard.querySelector('#stName').focus(); return; }
       if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email.trim())) { setErr('Please enter a valid email address.'); stCard.querySelector('#stEmail').focus(); return; }
-      if (!phone.trim()) { setErr('Please enter your phone number.'); stCard.querySelector('#stPhone').focus(); return; }
-      const dateLabel = selDate.toLocaleDateString('en-US', { weekday: 'short', month: 'short', day: 'numeric' });
-      const timeLabel = fmt12(selSlot);
-      const tourTypeLabel = tourType === 'in-person' ? 'In-Person Tour' : 'Video Tour';
-      const p = viewer.getPosition();
-      const samples = sessionSamples.length ? sessionSamples.slice() : [[cur || T.first, Math.round(p.yaw * 1800 / Math.PI) / 10, Math.round(p.pitch * 1800 / Math.PI) / 10]];
-      const leadVid = 'W-' + VID + '-' + Math.random().toString(36).slice(2, 5);
-      const message = `${tourTypeLabel} requested for ${dateLabel} at ${timeLabel}.`;
-      const lead = { vid: leadVid, name: fullName.trim(), email: email.trim(), phone: phone.trim(), status: 'Viewing booked', message, enquired: Date.now(), source: EMBED ? 'dealer_website' : 'yachtway', sourceHost: EMBED ? SOURCE_HOST : 'yachtway.com', tourType, scheduledText: `${dateLabel} at ${timeLabel}` };
-      const session = { sid: SID, vid: leadVid, t: STARTED_AT, s: samples };
-      try {
-        const key = 'yw_preview_leads_' + TOUR;
-        const saved = JSON.parse(localStorage.getItem(key) || '[]');
-        saved.unshift({ lead, session });
-        localStorage.setItem(key, JSON.stringify(saved.slice(0, 20)));
-      } catch {}
-      try { window.parent?.postMessage({ type: 'yw-tour-lead', tour: TOUR, lead, session }, '*'); } catch {}
-      stCard.innerHTML = `<div class="st-done">
-        <div class="st-done-ic"><svg width="32" height="32" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m5 12 5 5 9-10"/></svg></div>
-        <h3>Request Sent</h3>
-        <p>You have requested a ${escHtml(tourTypeLabel)} for the ${escHtml(T.title)} on ${escHtml(dateLabel)} at ${escHtml(timeLabel)}. The dealer will confirm by email shortly.</p>
-        <span class="st-done-src">${EMBED ? `Lead tagged as ${escHtml(SOURCE_HOST)}` : 'Lead tagged as YachtWay'}</span>
-        <div class="st-done-act"><button type="button" class="st-btn st-btn-ghost" id="stDone">&larr; Back to 3D Tour</button></div>
-      </div>`;
-      stCard.querySelector('#stDone').onclick = () => inqSheet.hidden = true;
+      if (isMsg) {
+        if (!msg.trim()) { setErr('Please enter a message.'); stCard.querySelector('#stMsg').focus(); return; }
+        saveLead({ status: 'New', message: msg.trim() });
+        showSuccess('Your Message Was Sent', `The listing dealer will get back to you as soon as possible about the ${T.title}.`);
+      } else {
+        if (!selDate) { setErr('Please select a date.'); return; }
+        if (!selSlot) { setErr('Please select a time slot.'); return; }
+        if (!phone.trim()) { setErr('Please enter your phone number.'); stCard.querySelector('#stPhone').focus(); return; }
+        const dateLabel = selDate.toLocaleDateString('en-US', { weekday: 'short', month: 'short', day: 'numeric' });
+        const timeLabel = fmt12(selSlot);
+        const tourTypeLabel = tourType === 'in-person' ? 'In-Person Tour' : 'Video Tour';
+        saveLead({ status: 'Viewing booked', message: `${tourTypeLabel} requested for ${dateLabel} at ${timeLabel}.`, extra: { tourType, scheduledText: `${dateLabel} at ${timeLabel}` } });
+        showSuccess('Request Sent', `You have requested a ${tourTypeLabel} for the ${T.title} on ${dateLabel} at ${timeLabel}. The dealer will confirm by email shortly.`);
+      }
     };
   }
   renderForm();
   inqSheet.hidden = false;
 }
-document.getElementById('inqBtn').onclick = openScheduleTour;
+document.getElementById('inqBtn').onclick = () => openContactSeller('message');
 inqSheet.onclick = e => { if (e.target === inqSheet) inqSheet.hidden = true; };
 
 // guest / owner switch; owner view loads the analytics panel (sign-in gated in production)

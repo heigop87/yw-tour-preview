@@ -55,7 +55,7 @@ export function embedPanel(el, { name, url, preview, guest, spot, spotName, inqu
         <div class="ye-row"><button class="ye-btn f" data-c="spot">Copy link to this spot</button></div></section>` : ''}
       <section><h3>Put this 3D Tour on your website</h3>
         <p>Copy the code and paste it into any page. The tour plays right on your page, fills a tall screen on phones, and the link under it opens the full tour on YachtWay.</p>
-        ${!guest ? `<div class="ye-tog"><div class="ye-tog-main"><strong>Show Book a Viewing button on embedded tour</strong><span>Uses the YachtWay Schedule a Tour flow inside the 3D Tour and tags leads as coming from your website.</span></div><button type="button" class="ye-sw" id="yeInq" role="switch" aria-checked="${showInquire}" aria-label="Show Book a Viewing button on embedded tour"></button></div>` : ''}
+        ${!guest ? `<div class="ye-tog"><div class="ye-tog-main"><strong>Show Contact Seller button on embedded tour</strong><span>Lets visitors message, call, or book a viewing inside the 3D Tour and tags leads from your website.</span></div><button type="button" class="ye-sw" id="yeInq" role="switch" aria-checked="${showInquire}" aria-label="Show Contact Seller button on embedded tour"></button></div>` : ''}
         <p class="ye-hint"><a href="${prevHref}" target="_blank" rel="noopener">See how it looks on a website</a></p>
         <textarea readonly spellcheck="false">${esc(code())}</textarea>
         <div class="ye-row"><button class="ye-btn f" data-c="code">Copy code</button><button class="ye-btn" data-c="link">Copy link</button></div></section>

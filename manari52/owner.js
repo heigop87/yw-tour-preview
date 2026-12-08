@@ -409,8 +409,8 @@ function overview() {
   if (hot.length) todo.push(['flame', 't-red', `Call ${hot.length} hot ${hot.length > 1 ? 'leads' : 'lead'}`, `${hot[0].name} toured ${hot[0].ss.length} times`, 'go', () => { leadFilter = 'Hot'; tab('leads'); }]);
   if (webLeads.length) todo.push(['mail', 't-blue', `${webLeads.length} ${webLeads.length > 1 ? 'inquiries' : 'inquiry'} from your website`, `Review ${webLeads[0].sourceHost || 'yourwebsite.com'} buyer paths`, 'go', () => { leadFilter = 'Your website'; tab('leads'); }]);
   if (low) todo.push(['compass', 't-orange', `${pct(P.st.reach(low))} reach the ${NAME(low)}`, 'Link it from a busier spot', 'go', () => { window.tour.go(low); hl(low); }]);
-  if (P.returning.length) todo.push(['back', 't-indigo', `${P.returning.length} came back without inquiring`, embedInquire ? 'Book a Viewing button is active on embeds' : 'Turn on Book a Viewing for embedded 3D Tours', embedInquire ? 'go' : 'apply', () => {
-    if (!embedInquire) { embedInquire = true; toast('Book a Viewing button turned on for embedded 3D Tours.'); } else { tab('share'); }
+  if (P.returning.length) todo.push(['back', 't-indigo', `${P.returning.length} came back without inquiring`, embedInquire ? 'Contact Seller button is active on embeds' : 'Turn on Contact Seller for embedded 3D Tours', embedInquire ? 'go' : 'apply', () => {
+    if (!embedInquire) { embedInquire = true; toast('Contact Seller button turned on for embedded 3D Tours.'); } else { tab('share'); }
   }]);
   todo.push(['star', 't-green', `Use the ${NAME(top)} as the cover photo`, `${pct(P.st.share(top))} of all viewing time`, 'go', async () => { await window.tour.go(top); if (!heatOn) setHeat(true); }]);
   todo.push(['doc', 't-teal', 'Send the seller a report', `${P.kpi.viewers} people toured the boat`, 'go', report]);
@@ -601,7 +601,7 @@ async function share() {
     inquire: embedInquire,
     onToggleInquire: v => {
       embedInquire = v;
-      toast(v ? 'Book a Viewing button turned on for embedded 3D Tours.' : 'Book a Viewing button hidden on embedded 3D Tours.');
+      toast(v ? 'Contact Seller button turned on for embedded 3D Tours.' : 'Contact Seller button hidden on embedded 3D Tours.');
     },
   });
 }
