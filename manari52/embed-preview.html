@@ -28,11 +28,12 @@ h1{font:600 32px/40px Poppins,sans-serif;margin:0 0 8px}
 </main>
 <script>
 const q = new URLSearchParams(location.search), name = q.get('name') || 'Yacht';
+const inq = q.get('inquire') === '0' ? '&inquire=0' : '';
 const esc = s => s.replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]);
 document.getElementById('h').textContent = name;
 document.getElementById('tour').innerHTML = `<style>.yw-tour{position:relative;width:100%;aspect-ratio:16/9}@media (max-width:700px){.yw-tour{aspect-ratio:auto;height:80vh}}</style>
-<div class="yw-tour"><iframe src="./?embed=1" title="${esc(name)} 360 virtual tour" style="position:absolute;inset:0;width:100%;height:100%;border:0;border-radius:12px" allow="fullscreen; autoplay; xr-spatial-tracking" allowfullscreen></iframe></div>
-<p style="font:14px/1.4 sans-serif;margin:8px 0 0"><a href="./">${esc(name)} 360 virtual tour</a> by <a href="https://www.yachtway.com">YachtWay</a></p>`;
+<div class="yw-tour"><iframe src="./?embed=1&host=yourwebsite.com${inq}" title="${esc(name)} 3D Tour" style="position:absolute;inset:0;width:100%;height:100%;border:0;border-radius:12px" allow="fullscreen; autoplay; xr-spatial-tracking" allowfullscreen></iframe></div>
+<p style="font:14px/1.4 sans-serif;margin:8px 0 0"><a href="./">${esc(name)} 3D Tour</a> by <a href="https://www.yachtway.com">YachtWay</a></p>`;
 </script>
 </body>
 </html>

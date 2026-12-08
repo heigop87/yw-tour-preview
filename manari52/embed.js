@@ -20,7 +20,14 @@ css.textContent = `
 .ye summary::after{content:'+';color:var(--label2)}.ye details[open] summary::after{content:'\\2212'}
 .ye ol{margin:8px 0 0;padding-left:20px;color:var(--label2);font-size:14px;line-height:20px}
 .ye-prev{position:relative;width:100%;aspect-ratio:16/9;border-radius:12px;overflow:hidden;background:#000}
-.ye-prev iframe{position:absolute;inset:0;width:100%;height:100%;border:0}`;
+.ye-prev iframe{position:absolute;inset:0;width:100%;height:100%;border:0}
+.ye-tog{display:flex;align-items:center;gap:12px;padding:12px 16px;background:var(--group);border-radius:16px;margin:0 0 12px}
+.ye-tog-main{flex:1;min-width:0;display:flex;flex-direction:column;gap:2px}
+.ye-tog-main strong{font:600 15px/20px Figtree,sans-serif;color:var(--label)}
+.ye-tog-main span{font:400 13px/18px Figtree,sans-serif;color:var(--label2)}
+.ye-sw{position:relative;width:51px;height:31px;border:0;border-radius:999px;background:rgba(120,120,128,.16);cursor:pointer;transition:background 200ms;flex:none}
+.ye-sw::after{content:"";position:absolute;top:2px;left:2px;width:27px;height:27px;border-radius:50%;background:#fff;box-shadow:0 3px 8px rgba(0,0,0,.15),0 1px 1px rgba(0,0,0,.16);transition:transform 200ms cubic-bezier(.16,1,.3,1)}
+.ye-sw[aria-checked=true]{background:var(--tint)}.ye-sw[aria-checked=true]::after{transform:translateX(20px)}`;
 document.head.appendChild(css);
 
 const HOWTO = [
@@ -32,24 +39,30 @@ const HOWTO = [
   ['Any other site', ['Open the page HTML where the tour should show.', 'Paste the code there and publish.', 'Or send the code to whoever runs your website.']],
 ];
 
-export function embedPanel(el, { name, url, preview, guest, spot, spotName }) {
+export function embedPanel(el, { name, url, preview, guest, spot, spotName, inquire = true, onToggleInquire }) {
+  let showInquire = inquire;
+  const qs = () => showInquire ? '?embed=1' : '?embed=1&inquire=0';
   // phones always get a tall box: the 360 view reads better portrait than as a 16:9 strip
   const code = () => `<style>.yw-tour{position:relative;width:100%;aspect-ratio:16/9}@media (max-width:700px){.yw-tour{aspect-ratio:auto;height:80vh}}</style>
-<div class="yw-tour"><iframe src="${url}?embed=1" title="${esc(name)} 360 virtual tour" style="position:absolute;inset:0;width:100%;height:100%;border:0;border-radius:12px" loading="lazy" allow="fullscreen; autoplay; xr-spatial-tracking" allowfullscreen></iframe></div>
-<p style="font:14px/1.4 sans-serif;margin:8px 0 0"><a href="${url}">${esc(name)} 360 virtual tour</a> by <a href="https://www.yachtway.com">YachtWay</a></p>`;
+<div class="yw-tour"><iframe src="${url}${qs()}" title="${esc(name)} 3D Tour" style="position:absolute;inset:0;width:100%;height:100%;border:0;border-radius:12px" loading="lazy" allow="fullscreen; autoplay; xr-spatial-tracking" allowfullscreen></iframe></div>
+<p style="font:14px/1.4 sans-serif;margin:8px 0 0"><a href="${url}">${esc(name)} 3D Tour</a> by <a href="https://www.yachtway.com">YachtWay</a></p>`;
   const render = () => {
+    const prevHref = `embed-preview.html?name=${encodeURIComponent(name)}${showInquire ? '' : '&inquire=0'}`;
     el.innerHTML = `<div class="ye">
       ${spot ? `<section><h3>Share this spot</h3><p>The link opens the tour in the ${esc(spotName.toLowerCase())}, facing the way you are looking now.</p>
         <div class="ye-row"><button class="ye-btn f" data-c="spot">Copy link to this spot</button></div></section>` : ''}
-      <section><h3>Put this tour on your website</h3>
+      <section><h3>Put this 3D Tour on your website</h3>
         <p>Copy the code and paste it into any page. The tour plays right on your page, fills a tall screen on phones, and the link under it opens the full tour on YachtWay.</p>
-        <p class="ye-hint"><a href="embed-preview.html?name=${encodeURIComponent(name)}" target="_blank" rel="noopener">See how it looks on a website</a></p>
+        ${!guest ? `<div class="ye-tog"><div class="ye-tog-main"><strong>Show Book a Viewing button on embedded tour</strong><span>Uses the YachtWay Schedule a Tour flow inside the 3D Tour and tags leads as coming from your website.</span></div><button type="button" class="ye-sw" id="yeInq" role="switch" aria-checked="${showInquire}" aria-label="Show Book a Viewing button on embedded tour"></button></div>` : ''}
+        <p class="ye-hint"><a href="${prevHref}" target="_blank" rel="noopener">See how it looks on a website</a></p>
         <textarea readonly spellcheck="false">${esc(code())}</textarea>
         <div class="ye-row"><button class="ye-btn f" data-c="code">Copy code</button><button class="ye-btn" data-c="link">Copy link</button></div></section>
       <section><h3>How to add it</h3><p>Pick your website builder.</p>
         <div class="ye-card">${HOWTO.map(([n, steps]) => `<details><summary>${n}</summary><ol>${steps.map(s => `<li>${esc(s)}</li>`).join('')}</ol></details>`).join('')}</div></section>
-      ${preview ? `<section><h3>Preview</h3><div class="ye-prev"><iframe src="${preview}?embed=1" title="Preview" loading="lazy"></iframe></div></section>` : ''}
+      ${preview ? `<section><h3>Preview</h3><div class="ye-prev"><iframe src="${preview}${qs()}&host=yourwebsite.com" title="Preview" loading="lazy"></iframe></div></section>` : ''}
       <section><p>Do not modify the code or the link for the tour to work.</p></section></div>`;
+    const tog = el.querySelector('#yeInq');
+    if (tog) tog.onclick = () => { showInquire = !showInquire; onToggleInquire?.(showInquire); render(); };
     el.querySelectorAll('[data-c]').forEach(b => b.onclick = () => {
       const label = b.textContent;
       navigator.clipboard.writeText(b.dataset.c === 'code' ? code() : b.dataset.c === 'spot' ? spot : url).then(() => { b.textContent = 'Copied'; setTimeout(() => b.textContent = label, 1500); });

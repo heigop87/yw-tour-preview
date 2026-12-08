@@ -28,20 +28,41 @@ function stats(sessions) {
 }
 const allByVid = {};
 for (const s of D.sessions) (allByVid[s.vid] ||= []).push(s);
-for (const ss of Object.values(allByVid)) ss.sort((a, b) => a.t - b.t);
-const firstSeen = Object.fromEntries(Object.entries(allByVid).map(([v, ss]) => [v, ss[0].t]));
-
+const TOUR_KEY = location.pathname.split('/').filter(Boolean).at(-1) || 'tour';
+let LEADS_ALL = [];
+const firstSeen = {};
 const SCORE = { Hot: 0, Warm: 1, Cool: 2 };
-const LEADS_ALL = D.leads.map(L => {
-  const ss = allByVid[L.vid] || [], st = stats(ss);
-  const score = ss.length >= 3 || st.total >= 300 ? 'Hot' : st.total >= 120 ? 'Warm' : 'Cool';
-  return { ...L, ss, st, score, last: Math.max(...ss.map(s => s.t)), checked: new Set() };
-}).sort((a, b) => SCORE[a.score] - SCORE[b.score] || b.last - a.last);
+
+function rebuildData() {
+  for (const k of Object.keys(allByVid)) delete allByVid[k];
+  const mergedSessions = D.sessions.slice();
+  const mergedLeads = D.leads.slice();
+  try {
+    const saved = JSON.parse(localStorage.getItem('yw_preview_leads_' + TOUR_KEY) || '[]');
+    saved.forEach((item, idx) => {
+      if (!item?.lead || !item?.session) return;
+      const t = D.now - (idx + 1) * 60000;
+      mergedSessions.push({ ...item.session, t });
+      mergedLeads.unshift({ ...item.lead, enquired: t });
+    });
+  } catch {}
+  for (const s of mergedSessions) (allByVid[s.vid] ||= []).push(s);
+  for (const ss of Object.values(allByVid)) ss.sort((a, b) => a.t - b.t);
+  for (const k of Object.keys(firstSeen)) delete firstSeen[k];
+  for (const [v, ss] of Object.entries(allByVid)) firstSeen[v] = ss[0].t;
+  LEADS_ALL = mergedLeads.map(L => {
+    const ss = allByVid[L.vid] || [], st = stats(ss);
+    const score = ss.length >= 3 || st.total >= 300 ? 'Hot' : st.total >= 120 ? 'Warm' : 'Cool';
+    return { ...L, ss, st, score, last: ss.length ? Math.max(...ss.map(s => s.t)) : L.enquired, checked: new Set() };
+  }).sort((a, b) => SCORE[a.score] - SCORE[b.score] || b.last - a.last);
+  D._sessions = mergedSessions;
+}
+rebuildData();
 
 // everything the panel shows for one window of days
 function period(days, offset = 0) {
   const hi = D.now - offset * days * DAY, lo = hi - days * DAY;
-  const sessions = D.sessions.filter(s => s.t > lo && s.t <= hi);
+  const sessions = D._sessions.filter(s => s.t > lo && s.t <= hi);
   const byVid = {};
   for (const s of sessions) (byVid[s.vid] ||= []).push(s);
   const leads = LEADS_ALL.filter(L => L.enquired > lo && L.enquired <= hi);
@@ -55,7 +76,7 @@ function period(days, offset = 0) {
       back: Object.values(byVid).filter(ss => ss.length > 1).length,
       enq: leads.length } };
 }
-let R = 7, P = period(R), PREV = period(R, 1);
+let R = 7, P = period(R), PREV = period(R, 1), embedInquire = true;
 
 // one value per day for the chart
 function daily(metric) {
@@ -368,15 +389,16 @@ function tab(t, arg) {
 
 // ---------- overview ----------
 const KPI = [
-  ['viewers', 'Viewers', 'eye', n => `${n}`, 'People who opened the tour. One person on one browser counts once.'],
-  ['avg', 'Avg visit', 'clock', fmt, 'Average time in the tour per visit.'],
-  ['back', 'Came back', 'back', n => `${n}`, 'People who opened the tour on two or more days.'],
-  ['enq', 'Enquiries', 'mail', n => `${n}`, 'Buyers who sent an enquiry from this listing.'],
+  ['viewers', 'Viewers', 'eye', n => `${n}`, 'People who opened the 3D Tour. One person on one browser counts once.'],
+  ['avg', 'Avg visit', 'clock', fmt, 'Average time in the 3D Tour per visit.'],
+  ['back', 'Came back', 'back', n => `${n}`, 'People who opened the 3D Tour on two or more days.'],
+  ['enq', 'Inquiries', 'mail', n => `${n}`, 'Buyers who sent an inquiry from YachtWay or your embedded 3D Tour.'],
 ];
 function overview() {
   const top = P.st.byTime[0], first = T.first;
   const low = P.st.ids.filter(id => id !== first).sort((a, b) => P.st.reach(a) - P.st.reach(b))[0];
   const hot = P.leads.filter(l => l.score === 'Hot' && l.status === 'New');
+  const webLeads = P.leads.filter(l => l.source === 'dealer_website');
   const delta = k => {
     const a = P.kpi[k], b = PREV.kpi[k];
     if (!b) return '';
@@ -385,9 +407,11 @@ function overview() {
   };
   const todo = [];
   if (hot.length) todo.push(['flame', 't-red', `Call ${hot.length} hot ${hot.length > 1 ? 'leads' : 'lead'}`, `${hot[0].name} toured ${hot[0].ss.length} times`, 'go', () => { leadFilter = 'Hot'; tab('leads'); }]);
-  todo.push(['door', 't-orange', `${pct(P.st.exit(first))} leave at the ${NAME(first)}`, `Start the tour at the ${NAME(top)} instead`, 'apply', () => toast(`Mock: new visitors start at the ${NAME(top)}.`)]);
-  if (low) todo.push(['compass', 't-blue', `${pct(P.st.reach(low))} reach the ${NAME(low)}`, 'Link it from a busier spot', 'go', () => { window.tour.go(low); hl(low); }]);
-  if (P.returning.length) todo.push(['back', 't-indigo', `${P.returning.length} came back without enquiring`, 'Ask them to book a viewing on their next visit', 'apply', () => toast('Mock: return visitors see "Book a viewing".')]);
+  if (webLeads.length) todo.push(['mail', 't-blue', `${webLeads.length} ${webLeads.length > 1 ? 'inquiries' : 'inquiry'} from your website`, `Review ${webLeads[0].sourceHost || 'yourwebsite.com'} buyer paths`, 'go', () => { leadFilter = 'Your website'; tab('leads'); }]);
+  if (low) todo.push(['compass', 't-orange', `${pct(P.st.reach(low))} reach the ${NAME(low)}`, 'Link it from a busier spot', 'go', () => { window.tour.go(low); hl(low); }]);
+  if (P.returning.length) todo.push(['back', 't-indigo', `${P.returning.length} came back without inquiring`, embedInquire ? 'Book a Viewing button is active on embeds' : 'Turn on Book a Viewing for embedded 3D Tours', embedInquire ? 'go' : 'apply', () => {
+    if (!embedInquire) { embedInquire = true; toast('Book a Viewing button turned on for embedded 3D Tours.'); } else { tab('share'); }
+  }]);
   todo.push(['star', 't-green', `Use the ${NAME(top)} as the cover photo`, `${pct(P.st.share(top))} of all viewing time`, 'go', async () => { await window.tour.go(top); if (!heatOn) setHeat(true); }]);
   todo.push(['doc', 't-teal', 'Send the seller a report', `${P.kpi.viewers} people toured the boat`, 'go', report]);
 
@@ -466,19 +490,24 @@ function wireBars() {
 const initials = n => n.split(' ').map(w => w[0]).join('').slice(0, 2);
 const statusBadge = s => `<span class="o-badge ${s === 'New' ? 'b-tint' : s === 'Viewing booked' ? 'b-green' : 'b-gray'}">${s}</span>`;
 const scoreBadge = s => `<span class="o-badge ${s === 'Hot' ? 'b-red' : s === 'Warm' ? 'b-orange' : 'b-gray'}">${s}</span>`;
+const sourceBadge = (L, full) => L.source === 'dealer_website'
+  ? `<span class="o-badge b-blue">${full ? `From your website (${esc(L.sourceHost || 'yourwebsite.com')})` : 'Your website'}</span>`
+  : `<span class="o-badge b-gray">${full ? 'From YachtWay' : 'YachtWay'}</span>`;
 function leads() {
-  const F = ['All', 'Hot', 'Warm', 'Cool', 'New'];
-  const list = P.leads.filter(L => leadFilter === 'All' || L.score === leadFilter || L.status === leadFilter);
-  const n = f => f === 'All' ? P.leads.length : P.leads.filter(L => L.score === f || L.status === f).length;
+  const F = ['All', 'Your website', 'Hot', 'Warm', 'Cool', 'New'];
+  const match = (L, f) => f === 'All' || (f === 'Your website' ? L.source === 'dealer_website' : L.score === f || L.status === f);
+  const list = P.leads.filter(L => match(L, leadFilter));
+  const n = f => P.leads.filter(L => match(L, f)).length;
   body.innerHTML = `<div class="o-chips">${F.map(f => `<button class="o-chip" data-f="${f}" aria-pressed="${f === leadFilter}">${f} ${n(f)}</button>`).join('')}</div>
     ${list.length ? `<ul class="o-group" style="--inset:64px">${list.map((L, i) => `<li class="o-rise" style="--i:${i}"><button class="o-row" data-v="${L.vid}">
       <span class="o-av ${L.score}">${initials(L.name)}</span>
       <span class="o-main"><span class="o-sub" style="font-weight:600">${esc(L.name)}</span>
-      <span class="o-fn o-l2">${L.ss.length} ${L.ss.length > 1 ? 'visits' : 'visit'} · ${fmt(L.st.total)} · ${NAME(L.st.byTime[0])}</span></span>
+      <span class="o-fn o-l2">${L.ss.length} ${L.ss.length > 1 ? 'visits' : 'visit'} · ${fmt(L.st.total)} · ${NAME(L.st.byTime[0])}</span>
+      <span style="display:flex;gap:4px;margin-top:3px">${sourceBadge(L, false)}</span></span>
       <span class="o-trail" style="flex-direction:column;align-items:flex-end;gap:4px">${scoreBadge(L.score)}<span class="o-cap o-l3">${ago(L.last)}</span></span>
       <span class="o-chev">${icon('chev', 16)}</span></button></li>`).join('')}</ul>`
     : `<p class="o-sub o-l2" style="text-align:center;padding:32px 0">No leads in this group yet.</p>`}
-    <p class="o-fn o-l3" style="margin:12px 4px 0">Hot: 3 or more visits, or 5 minutes in the tour. Warm: 2 minutes or more.</p>`;
+    <p class="o-fn o-l3" style="margin:12px 4px 0">Hot: 3 or more visits, or 5 minutes in the 3D Tour. Warm: 2 minutes or more.</p>`;
   body.querySelectorAll('.o-chip').forEach(b => b.onclick = () => { leadFilter = b.dataset.f; leads(); });
   body.querySelectorAll('.o-row[data-v]').forEach(b => b.onclick = () => tab('lead', LEADS_ALL.find(L => L.vid === b.dataset.v)));
 }
@@ -490,9 +519,9 @@ function lead(L) {
   body.innerHTML = `<button class="o-backbtn">${icon('chevL', 20)}<span>Leads</span></button>
     <div class="o-card o-rise" style="--i:0">
       <div style="display:flex;gap:12px;align-items:center"><span class="o-av lg ${L.score}">${initials(L.name)}</span>
-        <div class="o-main"><h3 class="o-t2" style="font-size:20px;line-height:25px">${esc(L.name)}</h3><span class="o-fn o-l2">${esc(L.email)}</span>
-        <span style="display:flex;gap:6px;margin-top:4px">${scoreBadge(L.score)}<span id="st">${statusBadge(L.status)}</span></span></div></div>
-      <p class="o-quote">${esc(L.message)}<span class="o-cap o-l3" style="display:block;margin-top:4px">Enquired ${ago(L.enquired).toLowerCase()}</span></p>
+        <div class="o-main"><h3 class="o-t2" style="font-size:20px;line-height:25px">${esc(L.name)}</h3><span class="o-fn o-l2">${esc(L.email)}${L.phone ? ` · ${esc(L.phone)}` : ''}</span>
+        <span style="display:flex;flex-wrap:wrap;gap:6px;margin-top:6px">${scoreBadge(L.score)}<span id="st">${statusBadge(L.status)}</span>${sourceBadge(L, true)}</span></div></div>
+      <p class="o-quote">${esc(L.message)}<span class="o-cap o-l3" style="display:block;margin-top:4px">Inquired ${ago(L.enquired).toLowerCase()} · ${L.source === 'dealer_website' ? `via ${esc(L.sourceHost || 'yourwebsite.com')}` : 'via YachtWay'}</span></p>
     </div>
     <div class="o-card o-stats o-rise" style="--i:1;margin-top:12px">
       <div><span class="o-fn o-l2">Visits</span><span class="o-hl o-num" data-c="${L.ss.length}">0</span></div>
@@ -501,14 +530,14 @@ function lead(L) {
     <section class="o-sec" style="margin-top:24px"><div class="o-sec-head"><h3 class="o-hl">Visits</h3><span class="o-fn o-l2">Tap to replay</span></div>
       <ul class="o-group o-rise" style="--i:2">${L.ss.slice().reverse().map((s, i) => `<li><button class="o-row o-visit" data-s="${L.ss.length - 1 - i}">
         <span class="o-tile">${icon('play', 14)}</span>
-        <span class="o-main"><span class="o-sub" style="font-weight:600">${when(s.t)}</span><span class="o-fn o-l2">${fmt(s.s.length)} · ${stops(s).length} spots</span>
+        <span class="o-main"><span class="o-sub" style="font-weight:600">${when(s.t)}</span><span class="o-fn o-l2">${fmt(s.s.length)} · ${stops(s).length} ${stops(s).length === 1 ? 'spot' : 'spots'}</span>
         <span class="o-dots">${stops(s).map(() => '<i></i>').join('')}</span></span></button></li>`).join('')}</ul></section>
     <section class="o-sec"><div class="o-sec-head"><h3 class="o-hl">Where they spent time</h3></div>
       <div class="o-card o-rise" style="--i:3">${barList(top, id => fmt(L.st.time(id)), null, L.st.share)}</div></section>
     <section class="o-sec"><div class="o-sec-head"><h3 class="o-hl">Talking points</h3><span class="o-fn o-l2" id="tpN"></span></div>
       <ul class="o-group o-rise" style="--i:4;--inset:50px">${points.map((p, i) => `<li><button class="o-row" role="checkbox" data-p="${i}" aria-checked="${L.checked.has(i)}">
         <span class="o-check">${icon('tick', 12)}</span><span class="o-main o-sub">${p}</span></button></li>`).join('')}</ul>
-      <p class="o-fn o-l3" style="margin:8px 4px 0">Based on tour visits from the browser they enquired from.</p></section>
+      <p class="o-fn o-l3" style="margin:8px 4px 0">Based on 3D Tour visits from the browser they inquired from.</p></section>
     <div class="o-actions"><a class="o-btn o-filled" href="mailto:${L.email}?subject=${encodeURIComponent(T.title)}">Email</a>
       <button class="o-btn o-tinted" id="path">Path and heat</button><button class="o-btn o-gray" id="done"></button></div>`;
   countUp(body.querySelector('[data-c]'), L.ss.length, n => `${n}`);
@@ -566,7 +595,15 @@ function stopReplay(finished) {
 async function share() {
   const { embedPanel } = await import('./embed.js');
   const url = document.querySelector('link[rel=canonical]')?.href || location.origin + location.pathname;
-  embedPanel(body, { name: T.title, url, preview: url.startsWith(location.origin) ? url : location.pathname });
+  embedPanel(body, {
+    name: T.title, url,
+    preview: url.startsWith(location.origin) ? url : location.pathname,
+    inquire: embedInquire,
+    onToggleInquire: v => {
+      embedInquire = v;
+      toast(v ? 'Book a Viewing button turned on for embedded 3D Tours.' : 'Book a Viewing button hidden on embedded 3D Tours.');
+    },
+  });
 }
 
 function spots() {
@@ -594,13 +631,20 @@ function report() {
   const booked = P.leads.filter(l => l.status === 'Viewing booked').length;
   const range = R === 7 ? 'last 7 days' : 'last 30 days';
   const avg = fmt(P.kpi.avg);
-  const text = `${T.title}: your virtual tour, ${range}\n\n${P.kpi.viewers} people toured your boat, ${avg} on average. ${P.leads.length} sent an enquiry and ${booked} booked a viewing.\n\nBuyers spent the most time at the ${top3.slice(0, 2).join(', ')} and ${top3[2]}.\n\nWhat we are doing next: starting the tour at the ${top3[0]}, using it as the cover photo, and following up with every buyer who came back more than once.`;
+  const leadSentence = P.leads.length ? ` ${P.leads.length} sent an inquiry${booked ? ` and ${booked} booked a viewing` : ''}.` : '';
+  const nextStep = top3[0] === NAME(T.first)
+    ? `using the ${top3[0]} as the cover photo and following up with every buyer who came back more than once.`
+    : `starting the 3D Tour at the ${top3[0]}, using it as the cover photo, and following up with every buyer who came back more than once.`;
+  const text = `${T.title}: your 3D Tour, ${range}\n\n${P.kpi.viewers} people toured your boat, ${avg} on average.${leadSentence}\n\nBuyers spent the most time at the ${top3.slice(0, 2).join(', ')} and ${top3[2]}.\n\nWhat we are doing next: ${nextStep}`;
+  const cards = [[P.kpi.viewers, 'People toured']];
+  if (P.leads.length) cards.push([P.leads.length, 'Inquiries']);
+  if (booked) cards.push([booked, 'Viewings booked']);
   const m = document.createElement('div'); m.className = 'o-modal';
   m.innerHTML = `<div class="o-sheet" role="dialog" aria-label="Seller report">
-    <div class="o-head-row"><div><h2 class="o-t2">Your virtual tour</h2><p class="o-fn" style="color:#727279">${esc(T.title)} · ${range}</p></div><span class="o-badge b-orange" style="background:#fef0c7;color:#b54708">Mock data</span></div>
-    <ul class="o-kpis">${[[P.kpi.viewers, 'People toured'], [P.leads.length, 'Enquiries'], [booked, 'Viewings booked']].map(([v, l]) => `<li class="o-kpi" style="background:#fff"><span class="o-kv">${v}</span><span class="o-fn" style="color:#727279">${l}</span></li>`).join('')}</ul>
+    <div class="o-head-row"><div><h2 class="o-t2">Your 3D Tour</h2><p class="o-fn" style="color:#727279">${esc(T.title)} · ${range}</p></div><span class="o-badge b-orange" style="background:#fef0c7;color:#b54708">Mock data</span></div>
+    <ul class="o-kpis" style="grid-template-columns:repeat(${cards.length},minmax(0,1fr))">${cards.map(([v, l]) => `<li class="o-kpi" style="background:#fff"><span class="o-kv">${v}</span><span class="o-fn" style="color:#727279">${l}</span></li>`).join('')}</ul>
     <p>Buyers spent the most time at the <b>${top3.slice(0, 2).join('</b>, <b>')}</b> and <b>${top3[2]}</b>, ${avg} per visit on average.</p>
-    <p style="margin-top:12px"><b>What we are doing next:</b> starting the tour at the ${top3[0]}, using it as the cover photo, and following up with every buyer who came back more than once.</p>
+    <p style="margin-top:12px"><b>What we are doing next:</b> ${nextStep}</p>
     <div style="display:flex;gap:8px;margin-top:20px"><button class="o-btn o-filled" id="cp" style="flex:1;background:#4b0ea3;color:#fff">Copy text</button><button class="o-btn o-gray" id="cl" style="flex:1;background:rgba(118,118,128,.12)">Close</button></div></div>`;
   document.body.appendChild(m);
   m.onclick = e => e.target === m && m.remove();
@@ -608,8 +652,17 @@ function report() {
   m.querySelector('#cp').onclick = async () => { await navigator.clipboard.writeText(text); toast('Copied. Paste it into your email to the seller.'); };
 }
 
+window.addEventListener('message', e => {
+  if (e.data?.type !== 'yw-tour-lead') return;
+  rebuildData(); P = period(R); PREV = period(R, 1);
+  el.querySelector('#nLeads').textContent = P.leads.length;
+  toast(`New inquiry from ${e.data.lead?.sourceHost || 'your website'}.`);
+  if (curTab === 'leads' || curTab === 'ins') tab(curTab);
+});
+
 tab('ins');
 export async function toggle(on) {
   if (!on) { stopReplay(); filter = null; hl(null); if (heatOn) await setHeat(false); }
+  else { rebuildData(); P = period(R); PREV = period(R, 1); el.querySelector('#nLeads').textContent = P.leads.length; }
   overlay();
 }
