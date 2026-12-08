@@ -152,12 +152,19 @@ body:not(.embed):not(.owner):not(.names):not(.screens):not(.measure) .inq-btn{di
 .st-btn-ghost{background:transparent;color:#4b0ea3;border-color:transparent;width:100%}
 .st-btn-ghost:hover{background:#f3edfb}
 .st-hp{position:absolute;left:-9999px;width:1px;height:1px;opacity:0;pointer-events:none}
-.st-done{display:flex;flex-direction:column;align-items:center;text-align:center;padding:28px 24px 20px}
-.st-done-ic{width:76px;height:76px;border-radius:50%;background:#fff;box-shadow:0 8px 28px rgba(16,24,40,.12);display:grid;place-items:center;color:#4b0ea3;margin-bottom:20px}
-.st-done h3{font:600 22px/28px Poppins,sans-serif;margin:0 0 10px;color:#121216}
-.st-done p{font:400 15px/22px Figtree,sans-serif;color:#727279;margin:0;max-width:460px}
-.st-done-src{margin-top:12px;font:500 12px/16px Figtree,sans-serif;color:#175cd3;background:#d1e9ff;padding:4px 10px;border-radius:999px}
-.st-done-act{width:100%;max-width:320px;margin-top:24px;display:flex;flex-direction:column;gap:8px}
+.st-done{padding:20px 24px 24px}
+.st-done-card{display:flex;align-items:center;gap:14px;padding:14px;border:1px solid #ececef;border-radius:14px;background:#fafafa;margin:0 0 16px}
+.st-done-card img{width:76px;height:52px;border-radius:10px;object-fit:cover;flex:none;background:#e4e4e7}
+.st-done-card strong{display:block;font:600 15px/20px Poppins,sans-serif;color:#121216}
+.st-done-card span{display:block;font:400 13px/18px Figtree,sans-serif;color:#727279;margin-top:2px}
+.st-done-sub{margin:4px 0 0;font:400 14px/20px Figtree,sans-serif;color:#727279}
+.st-done-ok{display:inline-flex;align-items:center;gap:6px;margin-bottom:8px;font:600 12px/16px Figtree,sans-serif;color:#4b0ea3;background:#f3edfb;padding:4px 10px;border-radius:999px}
+.st-promo{border:1px solid #d6bbfb;border-radius:14px;padding:16px;background:linear-gradient(246.92deg,#faf6fe 0%,#ffffff 100%);margin:0 0 16px}
+.st-promo strong{display:block;font:600 15px/20px Poppins,sans-serif;color:#121216;margin:0 0 4px}
+.st-promo p{margin:0 0 12px;font:400 13px/19px Figtree,sans-serif;color:#52525b}
+.st-promo-act{display:flex;align-items:center;flex-wrap:wrap;gap:12px}
+.st-promo-link{color:#4b0ea3;font:600 13px/18px Figtree,sans-serif;text-decoration:none}
+.st-promo-link:hover{text-decoration:underline}
 @media (max-width:640px){
   .st-radios,.st-dt,.st-row2{grid-template-columns:1fr}
   .st-head,.st-body,.st-foot{padding-left:16px;padding-right:16px}
@@ -673,15 +680,33 @@ function openContactSeller(initialTab = 'message') {
     if (cs) consent = cs.checked;
   }
 
-  function showSuccess(title, bodyText) {
+  function showSuccess(title, bodyText, summaryMeta) {
+    const thumb = T.scenes[cur]?.thumb ? 'thumb/' + T.scenes[cur].thumb : 'og/aft-deck.jpg';
     stCard.classList.add('narrow');
-    stCard.innerHTML = `<div class="st-done">
-      <div class="st-done-ic"><svg width="32" height="32" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m5 12 5 5 9-10"/></svg></div>
-      <h3>${escHtml(title)}</h3>
-      <p>${escHtml(bodyText)}</p>
-      <span class="st-done-src">${EMBED ? `Lead tagged as ${escHtml(SOURCE_HOST)}` : 'Lead tagged as YachtWay'}</span>
-      <div class="st-done-act"><button type="button" class="st-btn st-btn-ghost" id="stDone">&larr; Back to 3D Tour</button></div>
-    </div>`;
+    stCard.innerHTML = `<div class="st-head" style="align-items:flex-start">
+        <div>
+          <span class="st-done-ok"><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="m5 12 5 5 9-10"/></svg>Confirmed</span>
+          <h2>${escHtml(title)}</h2>
+          <p class="st-done-sub">${escHtml(bodyText)}</p>
+        </div>
+        <button class="sheet-x" id="stX" type="button" aria-label="Close">&times;</button>
+      </div>
+      <div class="st-done">
+        <div class="st-done-card">
+          <img src="${escHtml(thumb)}" alt="${escHtml(T.title)}">
+          <div><strong>${escHtml(T.title)}</strong><span>${escHtml(summaryMeta)}</span></div>
+        </div>
+        ${!EMBED ? `<div class="st-promo">
+          <strong>EasyFund by YachtWay</strong>
+          <p>Connect with matching lenders and get the exact rates they offer, no markup. Earn up to $5,000 cash back.</p>
+          <div class="st-promo-act">
+            <a class="st-btn st-btn-pri" style="text-decoration:none" href="https://www.yachtway.com/boat-loans/" target="_blank" rel="noopener">Get your rate. No credit impact.</a>
+            <a class="st-promo-link" href="https://www.yachtway.com/boat-loans/#how-it-works" target="_blank" rel="noopener">How Financing Works?</a>
+          </div>
+        </div>` : ''}
+        <button type="button" class="st-btn st-btn-sec" style="width:100%" id="stDone">Back to 3D Tour</button>
+      </div>`;
+    stCard.querySelector('#stX').onclick = () => inqSheet.hidden = true;
     stCard.querySelector('#stDone').onclick = () => inqSheet.hidden = true;
   }
 
@@ -787,7 +812,7 @@ function openContactSeller(initialTab = 'message') {
       if (isMsg) {
         if (!msg.trim()) { setErr('Please enter a message.'); stCard.querySelector('#stMsg').focus(); return; }
         saveLead({ status: 'New', message: msg.trim() });
-        showSuccess('Your Message Was Sent', `The listing dealer will get back to you as soon as possible about the ${T.title}.`);
+        showSuccess('Your Message Was Sent', 'The listing dealer will get back to you as soon as possible.', `Inquiry sent · ${VESSEL_LOC}`);
       } else {
         if (!selDate) { setErr('Please select a date.'); return; }
         if (!selSlot) { setErr('Please select a time slot.'); return; }
@@ -796,7 +821,7 @@ function openContactSeller(initialTab = 'message') {
         const timeLabel = fmt12(selSlot);
         const tourTypeLabel = tourType === 'in-person' ? 'In-Person Tour' : 'Video Tour';
         saveLead({ status: 'Viewing booked', message: `${tourTypeLabel} requested for ${dateLabel} at ${timeLabel}.`, extra: { tourType, scheduledText: `${dateLabel} at ${timeLabel}` } });
-        showSuccess('Request Sent', `You have requested a ${tourTypeLabel} for the ${T.title} on ${dateLabel} at ${timeLabel}. The dealer will confirm by email shortly.`);
+        showSuccess('Request Sent', `You have requested a ${tourTypeLabel} for the ${T.title} on ${dateLabel} at ${timeLabel}. The dealer will confirm by email shortly.`, `${tourTypeLabel} · ${dateLabel} at ${timeLabel}`);
       }
     };
   }
