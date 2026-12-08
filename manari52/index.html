@@ -89,8 +89,8 @@ body:not(.embed):not(.owner):not(.names):not(.screens):not(.measure) .inq-btn{di
 .st-cal-wk,.st-cal-days{display:grid;grid-template-columns:repeat(7,1fr);gap:2px;text-align:center}
 .st-cal-wk span{font:500 11px/22px Figtree,sans-serif;color:#727279}
 .st-day{height:34px;border:0;border-radius:8px;background:transparent;color:#121216;font:500 13px Figtree,sans-serif;cursor:pointer;transition:background .12s,color .12s}
-.st-day:hover:not(:disabled){background:#f3edfb;color:#4b0ea3}
-.st-day.on{background:#4b0ea3;color:#fff;font-weight:600}
+.st-day:hover:not(:disabled):not(.on){background:#f3edfb;color:#4b0ea3}
+.st-day.on,.st-day.on:hover{background:#4b0ea3;color:#fff;font-weight:600}
 .st-day.today:not(.on){box-shadow:inset 0 0 0 1px #4b0ea3;color:#4b0ea3}
 .st-day:disabled{color:#c4c4cc;cursor:not-allowed}
 .st-slots-hd{text-align:center;margin:0 0 10px}
@@ -594,6 +594,19 @@ function openScheduleTour() {
     </div>`;
   }
 
+  function updateCalendar() {
+    const calWrap = stCard.querySelector('#stCalWrap');
+    calWrap.innerHTML = renderCalendar();
+    calWrap.querySelector('#stPrev').onclick = () => { viewMonth = new Date(viewMonth.getFullYear(), viewMonth.getMonth() - 1, 1); updateCalendar(); };
+    calWrap.querySelector('#stNext').onclick = () => { viewMonth = new Date(viewMonth.getFullYear(), viewMonth.getMonth() + 1, 1); updateCalendar(); };
+    calWrap.querySelectorAll('[data-d]').forEach(b => b.onclick = () => {
+      const [y, m, d] = b.dataset.d.split('-').map(Number);
+      selDate = new Date(y, m, d);
+      calWrap.querySelectorAll('[data-d]').forEach(x => x.classList.toggle('on', x === b));
+      stCard.querySelector('#stErr').textContent = '';
+    });
+  }
+
   function renderForm() {
     stCard.innerHTML = `<div class="st-head"><h2>Schedule a Tour</h2><button class="sheet-x" id="stX" type="button" aria-label="Close">&times;</button></div>
       <div class="st-body">
@@ -608,7 +621,7 @@ function openScheduleTour() {
             </button>
           </div>
           <div class="st-dt">
-            <div>${renderCalendar()}</div>
+            <div id="stCalWrap"></div>
             <div>
               <div class="st-slots-hd"><strong>Available time slot</strong><span>Times are based on the vessel's local time zone.</span></div>
               <div class="st-slots">${TIME_SLOTS.map(t => `<button type="button" class="st-slot ${selSlot === t ? 'on' : ''}" data-slot="${t}">${fmt12(t)}</button>`).join('')}</div>
@@ -628,6 +641,7 @@ function openScheduleTour() {
         <button type="submit" form="stForm" class="st-btn st-btn-pri" id="stSubmit">Submit Request</button>
       </div>`;
 
+    const setErr = msg => { errMsg = msg; stCard.querySelector('#stErr').textContent = msg; };
     const syncInputs = () => {
       fullName = stCard.querySelector('#stName').value;
       email = stCard.querySelector('#stEmail').value;
@@ -636,21 +650,28 @@ function openScheduleTour() {
     };
     stCard.querySelector('#stX').onclick = () => inqSheet.hidden = true;
     stCard.querySelector('#stCancel').onclick = () => inqSheet.hidden = true;
-    stCard.querySelectorAll('[data-type]').forEach(b => b.onclick = () => { syncInputs(); tourType = b.dataset.type; renderForm(); });
-    stCard.querySelector('#stPrev').onclick = () => { syncInputs(); viewMonth = new Date(viewMonth.getFullYear(), viewMonth.getMonth() - 1, 1); renderForm(); };
-    stCard.querySelector('#stNext').onclick = () => { syncInputs(); viewMonth = new Date(viewMonth.getFullYear(), viewMonth.getMonth() + 1, 1); renderForm(); };
-    stCard.querySelectorAll('[data-d]').forEach(b => b.onclick = () => {
-      syncInputs(); const [y, m, d] = b.dataset.d.split('-').map(Number); selDate = new Date(y, m, d); errMsg = ''; renderForm();
+    stCard.querySelectorAll('[data-type]').forEach(b => b.onclick = () => {
+      tourType = b.dataset.type;
+      stCard.querySelectorAll('[data-type]').forEach(x => {
+        const on = x === b;
+        x.classList.toggle('on', on);
+        x.setAttribute('aria-checked', on);
+      });
     });
-    stCard.querySelectorAll('[data-slot]').forEach(b => b.onclick = () => { syncInputs(); selSlot = b.dataset.slot; errMsg = ''; renderForm(); });
+    updateCalendar();
+    stCard.querySelectorAll('[data-slot]').forEach(b => b.onclick = () => {
+      selSlot = b.dataset.slot;
+      stCard.querySelectorAll('[data-slot]').forEach(x => x.classList.toggle('on', x === b));
+      setErr('');
+    });
     stCard.querySelector('#stForm').onsubmit = e => {
       e.preventDefault(); syncInputs();
       if (stCard.querySelector('[name=company]').value) return;
-      if (!selDate) { errMsg = 'Please select a date.'; renderForm(); return; }
-      if (!selSlot) { errMsg = 'Please select a time slot.'; renderForm(); return; }
-      if (!fullName.trim()) { errMsg = 'Please enter your full name.'; renderForm(); return; }
-      if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email.trim())) { errMsg = 'Please enter a valid email address.'; renderForm(); return; }
-      if (!phone.trim()) { errMsg = 'Please enter your phone number.'; renderForm(); return; }
+      if (!selDate) { setErr('Please select a date.'); return; }
+      if (!selSlot) { setErr('Please select a time slot.'); return; }
+      if (!fullName.trim()) { setErr('Please enter your full name.'); stCard.querySelector('#stName').focus(); return; }
+      if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email.trim())) { setErr('Please enter a valid email address.'); stCard.querySelector('#stEmail').focus(); return; }
+      if (!phone.trim()) { setErr('Please enter your phone number.'); stCard.querySelector('#stPhone').focus(); return; }
       const dateLabel = selDate.toLocaleDateString('en-US', { weekday: 'short', month: 'short', day: 'numeric' });
       const timeLabel = fmt12(selSlot);
       const tourTypeLabel = tourType === 'in-person' ? 'In-Person Tour' : 'Video Tour';
