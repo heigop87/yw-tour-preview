@@ -74,18 +74,18 @@ export function embedPanel(el, { name, url, preview, guest, spot, spotName, inqu
   const render = () => {
     const prevHref = `embed-preview.html?name=${encodeURIComponent(name || 'Yacht')}${showInquire ? '' : '&inquire=0'}`;
     el.innerHTML = `<div class="ye">
-      ${spot ? `<section><h3>Share this spot</h3><p>The link opens the tour in the ${esc((spotName || 'current spot').toLowerCase())}, facing the way you are looking now.</p>
-        <div class="ye-row"><button class="ye-btn f" data-c="spot">Copy link to this spot</button></div></section>` : ''}
-      <section><h3>Put this 3D Tour on your website</h3>
-        <p>Copy the code and paste it into any page. The tour plays right on your page, fills a tall screen on phones, and the link under it opens the full tour on YachtWay.</p>
-        ${!guest ? `<div class="ye-tog"><div class="ye-tog-main"><strong>Show Contact Seller button on embedded tour</strong><span>Lets visitors message, call, or book a viewing inside the 3D Tour and tags leads from your website.</span></div><button type="button" class="ye-sw" id="yeInq" role="switch" aria-checked="${showInquire}" aria-label="Show Contact Seller button on embedded tour"></button></div>` : ''}
-        <p class="ye-hint"><a href="${prevHref}" target="_blank" rel="noopener">See how it looks on a website</a></p>
+      ${spot ? `<section><h3>Share this spot</h3><p>Opens at the ${esc((spotName || 'current spot').toLowerCase())}.</p>
+        <div class="ye-row"><button class="ye-btn f" data-c="spot">Copy spot link</button></div></section>` : ''}
+      <section><h3>Embed 3D Tour</h3>
+        <p>Paste this code into your site.</p>
+        ${!guest ? `<div class="ye-tog"><div class="ye-tog-main"><strong>Contact Seller button</strong><span>Show inside embedded 3D Tour.</span></div><button type="button" class="ye-sw" id="yeInq" role="switch" aria-checked="${showInquire}" aria-label="Contact Seller button"></button></div>` : ''}
+        <p class="ye-hint"><a href="${prevHref}" target="_blank" rel="noopener">Live preview</a></p>
         <textarea readonly spellcheck="false">${esc(code())}</textarea>
         <div class="ye-row"><button class="ye-btn f" data-c="code">Copy code</button><button class="ye-btn" data-c="link">Copy link</button></div></section>
-      <section><h3>How to add it</h3><p>Pick your website builder.</p>
+      <section><h3>Setup guide</h3>
         <div class="ye-card">${HOWTO.map(([n, steps]) => `<details><summary>${n}</summary><ol>${steps.map(s => `<li>${esc(s)}</li>`).join('')}</ol></details>`).join('')}</div></section>
       ${cleanPreview ? `<section><h3>Preview</h3><div class="ye-prev"><iframe src="${esc(cleanPreview)}${qs()}&host=yourwebsite.com" title="Preview" loading="lazy"></iframe></div></section>` : ''}
-      <section><p>Do not modify the code or the link for the tour to work.</p></section></div>`;
+      <section><p>Keep the code and link intact.</p></section></div>`;
     const tog = el.querySelector('#yeInq');
     if (tog) tog.onclick = () => { showInquire = !showInquire; onToggleInquire?.(showInquire); render(); };
     el.querySelectorAll('[data-c]').forEach(b => b.onclick = async () => {

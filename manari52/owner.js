@@ -422,10 +422,10 @@ function tab(t, arg) {
 
 // ---------- overview ----------
 const KPI = [
-  ['viewers', 'Viewers', 'eye', n => `${n}`, 'People who opened the 3D Tour. One person on one browser counts once.'],
-  ['avg', 'Avg visit', 'clock', fmt, 'Average time in the 3D Tour per visit.'],
-  ['back', 'Came back', 'back', n => `${n}`, 'People who opened the 3D Tour on two or more days.'],
-  ['enq', 'Inquiries', 'mail', n => `${n}`, 'Buyers who sent an inquiry from YachtWay or your embedded 3D Tour.'],
+  ['viewers', 'Viewers', 'eye', n => `${n}`, 'Unique browsers that opened the 3D Tour.'],
+  ['avg', 'Avg visit', 'clock', fmt, 'Average time per visit.'],
+  ['back', 'Came back', 'back', n => `${n}`, 'Visited on 2 or more days.'],
+  ['enq', 'Inquiries', 'mail', n => `${n}`, 'Inquiries from YachtWay or your site.'],
 ];
 function overview() {
   const top = P.st.byTime[0], first = T.first;
@@ -541,7 +541,7 @@ function leads() {
       <span class="o-trail" style="flex-direction:column;align-items:flex-end;gap:4px">${scoreBadge(L.score)}<span class="o-cap o-l3">${ago(L.last)}</span></span>
       <span class="o-chev">${icon('chev', 16)}</span></button></li>`).join('')}</ul>`
     : `<p class="o-sub o-l2" style="text-align:center;padding:32px 0">No leads in this group yet.</p>`}
-    <p class="o-fn o-l3" style="margin:12px 4px 0">Hot: 3 or more visits, or 5 minutes in the 3D Tour. Warm: 2 minutes or more.</p>`;
+    <p class="o-fn o-l3" style="margin:12px 4px 0">Hot: 3+ visits or 5m+. Warm: 2m+.</p>`;
   body.querySelectorAll('.o-chip').forEach(b => b.onclick = () => { leadFilter = b.dataset.f; leads(); });
   body.querySelectorAll('.o-row[data-v]').forEach(b => b.onclick = () => {
     const found = LEADS_ALL.find(L => L.vid === b.dataset.v);
@@ -576,7 +576,7 @@ function lead(L) {
     <section class="o-sec"><div class="o-sec-head"><h3 class="o-hl">Talking points</h3><span class="o-fn o-l2" id="tpN"></span></div>
       <ul class="o-group o-rise" style="--i:4;--inset:50px">${points.map((p, i) => `<li><button class="o-row" role="checkbox" data-p="${i}" aria-checked="${L.checked.has(i)}">
         <span class="o-check">${icon('tick', 12)}</span><span class="o-main o-sub">${esc(p)}</span></button></li>`).join('')}</ul>
-      <p class="o-fn o-l3" style="margin:8px 4px 0">Based on 3D Tour visits from the browser they inquired from.</p></section>
+      <p class="o-fn o-l3" style="margin:8px 4px 0">Based on their 3D Tour visits.</p></section>
     <div class="o-actions"><a class="o-btn o-filled" href="${mailHref}">Email</a>
       <button class="o-btn o-tinted" id="path">Path and heat</button><button class="o-btn o-gray" id="done"></button></div>`;
   countUp(body.querySelector('[data-c]'), L.ss.length, n => `${n}`);
@@ -665,7 +665,7 @@ function spots() {
       return `<button data-m="${k}" aria-pressed="${k === spotMetric}"><span class="o-cap">${label}</span><strong>${v(best)}</strong><span class="o-cap" style="overflow:hidden;text-overflow:ellipsis;white-space:nowrap;max-width:100%">${esc(NAME(best))}</span></button>`;
     }).join('')}</div>
     <div class="o-card o-rise">${barList(ids, val, id => `${deckName(id)} · ${spotMetric === 'time' ? `reached by ${pct(P.st.reach(id))}` : `${pct(P.st.share(id))} of time`}`, get)}</div>
-    <p class="o-fn o-l3" style="margin:12px 4px 0">${hint} Hover a spot to find it on the plan, tap to go there.</p>`;
+    <p class="o-fn o-l3" style="margin:12px 4px 0">Hover to highlight. Tap to open.</p>`;
   body.querySelectorAll('.o-switch button').forEach(b => b.onclick = () => { spotMetric = b.dataset.m; spots(); });
   wireBars();
 }
@@ -678,18 +678,18 @@ function report() {
   const avg = fmt(P.kpi.avg);
   const leadSentence = P.leads.length ? ` ${P.leads.length} sent an inquiry${booked ? ` and ${booked} booked a viewing` : ''}.` : '';
   const nextStep = top3[0] === NAME(T.first)
-    ? `using the ${top3[0]} as the cover photo and following up with every buyer who came back more than once.`
-    : `starting the 3D Tour at the ${top3[0]}, using it as the cover photo, and following up with every buyer who came back more than once.`;
-  const text = `${T.title}: your 3D Tour, ${range}\n\n${P.kpi.viewers} people toured your boat, ${avg} on average.${leadSentence}\n\nBuyers spent the most time at the ${top3.slice(0, 2).join(', ')} and ${top3[2]}.\n\nWhat we are doing next: ${nextStep}`;
-  const cards = [[P.kpi.viewers, 'People toured']];
+    ? `Use the ${top3[0]} as the cover photo and follow up with repeat viewers.`
+    : `Start at the ${top3[0]}, use it as the cover photo, and follow up with repeat viewers.`;
+  const text = `${T.title} 3D Tour (${range})\n\n${P.kpi.viewers} viewers · ${avg} avg visit.${leadSentence}\nTop spots: ${top3[0]}, ${top3[1]}, ${top3[2]}.\nNext: ${nextStep}`;
+  const cards = [[P.kpi.viewers, 'Viewers']];
   if (P.leads.length) cards.push([P.leads.length, 'Inquiries']);
-  if (booked) cards.push([booked, 'Viewings booked']);
+  if (booked) cards.push([booked, 'Viewings']);
   const m = document.createElement('div'); m.className = 'o-modal';
   m.innerHTML = `<div class="o-sheet" role="dialog" aria-label="Seller report">
-    <div class="o-head-row"><div><h2 class="o-t2">Your 3D Tour</h2><p class="o-fn" style="color:#727279">${esc(T.title)} · ${range}</p></div><span class="o-badge b-orange" style="background:#fef0c7;color:#b54708">Mock data</span></div>
+    <div class="o-head-row"><div><h2 class="o-t2">3D Tour Report</h2><p class="o-fn" style="color:#727279">${esc(T.title)} · ${range}</p></div><span class="o-badge b-orange" style="background:#fef0c7;color:#b54708">Mock data</span></div>
     <ul class="o-kpis" style="grid-template-columns:repeat(${cards.length},minmax(0,1fr))">${cards.map(([v, l]) => `<li class="o-kpi" style="background:#fff"><span class="o-kv">${v}</span><span class="o-fn" style="color:#727279">${l}</span></li>`).join('')}</ul>
-    <p>Buyers spent the most time at the <b>${esc(top3[0])}</b>, <b>${esc(top3[1])}</b> and <b>${esc(top3[2])}</b>, ${avg} per visit on average.</p>
-    <p style="margin-top:12px"><b>What we are doing next:</b> ${esc(nextStep)}</p>
+    <p><b>Top spots:</b> ${esc(top3[0])}, ${esc(top3[1])}, ${esc(top3[2])} (${avg} avg visit).</p>
+    <p style="margin-top:10px"><b>Next:</b> ${esc(nextStep)}</p>
     <div style="display:flex;gap:8px;margin-top:20px"><button class="o-btn o-filled" id="cp" style="flex:1;background:#4b0ea3;color:#fff">Copy text</button><button class="o-btn o-gray" id="cl" style="flex:1;background:rgba(118,118,128,.12)">Close</button></div></div>`;
   document.body.appendChild(m);
   m.onclick = e => e.target === m && m.remove();
