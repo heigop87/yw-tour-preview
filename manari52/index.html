@@ -129,6 +129,10 @@ body:not(.embed):not(.owner):not(.names):not(.screens):not(.measure) .inq-btn{di
 .st-field label .req{color:#b42318}
 .st-field input{width:100%;box-sizing:border-box;min-height:38px;border:1px solid #dcdfe6;border-radius:9px;padding:7px 11px;background:#fff;color:#121216;font:400 14px/20px Figtree,sans-serif;outline:none}
 .st-field input:focus{border-color:#4b0ea3;box-shadow:0 0 0 3px rgba(75,14,163,.12)}
+.st-phone-wrap{display:flex;align-items:center;min-height:38px;border:1px solid #dcdfe6;border-radius:9px;background:#fff;overflow:hidden}
+.st-phone-wrap:focus-within{border-color:#4b0ea3;box-shadow:0 0 0 3px rgba(75,14,163,.12)}
+.st-cc{flex:none;height:36px;max-width:86px;border:0;border-right:1px solid #ececef;background:#fafafa;color:#121216;font:500 12px Figtree,sans-serif;padding:0 4px 0 8px;cursor:pointer;outline:none}
+.st-phone-wrap input{border:0!important;box-shadow:none!important;min-height:36px;padding:7px 10px;min-width:0;flex:1}
 .st-field textarea{width:100%;box-sizing:border-box;min-height:62px;border:1px solid #dcdfe6;border-radius:9px;padding:8px 11px;background:#fff;color:#121216;font:400 14px/19px Figtree,sans-serif;outline:none;resize:none}
 .st-field textarea:focus{border-color:#4b0ea3;box-shadow:0 0 0 3px rgba(75,14,163,.12)}
 .st-or{display:flex;align-items:center;gap:12px;margin:10px 0;color:#8c8c92;font:500 12px/16px Figtree,sans-serif}
@@ -142,8 +146,8 @@ body:not(.embed):not(.owner):not(.names):not(.screens):not(.measure) .inq-btn{di
 .st-tabs button{flex:1;min-height:32px;border:0;border-radius:8px;background:transparent;color:#727279;font:500 13px Figtree,sans-serif;cursor:pointer;transition:background .15s,color .15s,box-shadow .15s}
 .st-tabs button[aria-pressed=true]{background:#fff;color:#121216;font-weight:600;box-shadow:0 1px 3px rgba(16,24,40,.1)}
 .st-card.narrow{width:min(460px,100%)}
-.st-row2{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
-.st-row3{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px}
+.st-row2{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.15fr);gap:10px}
+.st-row3{display:grid;grid-template-columns:minmax(0,.95fr) minmax(0,1fr) minmax(0,1.3fr);gap:10px}
 .st-check{display:flex;align-items:center;gap:8px;font:400 12px/16px Figtree,sans-serif;color:#52525b;cursor:pointer;margin:0}
 .st-check input{width:15px;height:15px;accent-color:#4b0ea3;flex:none;cursor:pointer}
 .st-check strong{color:#121216;font-weight:500}
@@ -643,6 +647,33 @@ const SELLER_WA = T.whatsapp !== undefined ? T.whatsapp : '13055550192';
 const PHONE_IC = '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M22 16.92v3a2 2 0 0 1-2.18 2 19.79 19.79 0 0 1-8.63-3.07 19.5 19.5 0 0 1-6-6 19.79 19.79 0 0 1-3.07-8.67A2 2 0 0 1 4.11 2h3a2 2 0 0 1 2 1.72 12.84 12.84 0 0 0 .7 2.81 2 2 0 0 1-.45 2.11L8.09 9.91a16 16 0 0 0 6 6l1.27-1.27a2 2 0 0 1 2.11-.45 12.84 12.84 0 0 0 2.81.7A2 2 0 0 1 22 16.92z"/></svg>';
 const WA_IC = '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 11.5a8.4 8.4 0 0 1-.9 3.8 8.5 8.5 0 0 1-7.6 4.7 8.4 8.4 0 0 1-3.8-.9L3 21l1.9-5.7a8.4 8.4 0 0 1-.9-3.8 8.5 8.5 0 0 1 4.7-7.6 8.4 8.4 0 0 1 3.8-.9h.5a8.5 8.5 0 0 1 8 8v.5Z"/></svg>';
 
+const PHONE_COUNTRIES = [
+  { code: 'US', flag: '🇺🇸', dial: '+1', min: 10, max: 10, ph: '(305) 555-0192', fmt: d => d.length <= 3 ? d : d.length <= 6 ? `(${d.slice(0, 3)}) ${d.slice(3)}` : `(${d.slice(0, 3)}) ${d.slice(3, 6)}-${d.slice(6)}` },
+  { code: 'CA', flag: '🇨🇦', dial: '+1', min: 10, max: 10, ph: '(416) 555-0192', fmt: d => d.length <= 3 ? d : d.length <= 6 ? `(${d.slice(0, 3)}) ${d.slice(3)}` : `(${d.slice(0, 3)}) ${d.slice(3, 6)}-${d.slice(6)}` },
+  { code: 'GB', flag: '🇬🇧', dial: '+44', min: 10, max: 10, ph: '7400 123 456', fmt: d => d.replace(/^(\d{4})(\d{1,3})?(\d{1,3})?.*/, (_, a, b, c) => [a, b, c].filter(Boolean).join(' ')) },
+  { code: 'MC', flag: '🇲🇨', dial: '+377', min: 8, max: 8, ph: '97 77 12 34', fmt: d => d.replace(/(\d{2})(?=\d)/g, '$1 ') },
+  { code: 'FR', flag: '🇫🇷', dial: '+33', min: 9, max: 9, ph: '6 12 34 56 78', fmt: d => d.length <= 1 ? d : d[0] + ' ' + d.slice(1).replace(/(\d{2})(?=\d)/g, '$1 ') },
+  { code: 'IT', flag: '🇮🇹', dial: '+39', min: 9, max: 10, ph: '312 345 6789', fmt: d => d.replace(/^(\d{3})(\d{1,3})?(\d{1,4})?.*/, (_, a, b, c) => [a, b, c].filter(Boolean).join(' ')) },
+  { code: 'ES', flag: '🇪🇸', dial: '+34', min: 9, max: 9, ph: '612 34 56 78', fmt: d => d.replace(/^(\d{3})(\d{1,2})?(\d{1,2})?(\d{1,2})?.*/, (_, a, b, c, e) => [a, b, c, e].filter(Boolean).join(' ')) },
+  { code: 'DE', flag: '🇩🇪', dial: '+49', min: 9, max: 11, ph: '1512 3456789', fmt: d => d.replace(/^(\d{4})(\d+)/, '$1 $2') },
+  { code: 'NL', flag: '🇳🇱', dial: '+31', min: 9, max: 9, ph: '6 1234 5678', fmt: d => d.length <= 1 ? d : d.slice(0, 1) + ' ' + d.slice(1, 5) + (d.length > 5 ? ' ' + d.slice(5) : '') },
+  { code: 'GR', flag: '🇬🇷', dial: '+30', min: 10, max: 10, ph: '691 234 5678', fmt: d => d.replace(/^(\d{3})(\d{1,3})?(\d{1,4})?.*/, (_, a, b, c) => [a, b, c].filter(Boolean).join(' ')) },
+  { code: 'HR', flag: '🇭🇷', dial: '+385', min: 8, max: 9, ph: '91 234 5678', fmt: d => d.replace(/^(\d{2})(\d{1,3})?(\d{1,4})?.*/, (_, a, b, c) => [a, b, c].filter(Boolean).join(' ')) },
+  { code: 'EE', flag: '🇪🇪', dial: '+372', min: 7, max: 8, ph: '5123 4567', fmt: d => d.replace(/^(\d{4})(\d+)/, '$1 $2') },
+  { code: 'CH', flag: '🇨🇭', dial: '+41', min: 9, max: 9, ph: '79 123 45 67', fmt: d => d.replace(/^(\d{2})(\d{1,3})?(\d{1,2})?(\d{1,2})?.*/, (_, a, b, c, e) => [a, b, c, e].filter(Boolean).join(' ')) },
+  { code: 'PT', flag: '🇵🇹', dial: '+351', min: 9, max: 9, ph: '912 345 678', fmt: d => d.replace(/(\d{3})(?=\d)/g, '$1 ') },
+  { code: 'TR', flag: '🇹🇷', dial: '+90', min: 10, max: 10, ph: '532 123 45 67', fmt: d => d.replace(/^(\d{3})(\d{1,3})?(\d{1,2})?(\d{1,2})?.*/, (_, a, b, c, e) => [a, b, c, e].filter(Boolean).join(' ')) },
+  { code: 'AE', flag: '🇦🇪', dial: '+971', min: 9, max: 9, ph: '50 123 4567', fmt: d => d.replace(/^(\d{2})(\d{1,3})?(\d{1,4})?.*/, (_, a, b, c) => [a, b, c].filter(Boolean).join(' ')) },
+  { code: 'AU', flag: '🇦🇺', dial: '+61', min: 9, max: 9, ph: '412 345 678', fmt: d => d.replace(/(\d{3})(?=\d)/g, '$1 ') },
+  { code: 'MX', flag: '🇲🇽', dial: '+52', min: 10, max: 10, ph: '55 1234 5678', fmt: d => d.replace(/^(\d{2})(\d{1,4})?(\d{1,4})?.*/, (_, a, b, c) => [a, b, c].filter(Boolean).join(' ')) },
+  { code: 'BR', flag: '🇧🇷', dial: '+55', min: 10, max: 11, ph: '(11) 91234-5678', fmt: d => d.length <= 2 ? d : d.length <= 7 ? `(${d.slice(0, 2)}) ${d.slice(2)}` : `(${d.slice(0, 2)}) ${d.slice(2, d.length > 10 ? 7 : 6)}-${d.slice(d.length > 10 ? 7 : 6)}` },
+  { code: 'BS', flag: '🇧🇸', dial: '+1', min: 10, max: 10, ph: '(242) 555-0192', fmt: d => d.length <= 3 ? d : d.length <= 6 ? `(${d.slice(0, 3)}) ${d.slice(3)}` : `(${d.slice(0, 3)}) ${d.slice(3, 6)}-${d.slice(6)}` },
+  { code: 'NO', flag: '🇳🇴', dial: '+47', min: 8, max: 8, ph: '412 34 567', fmt: d => d.replace(/^(\d{3})(\d{1,2})?(\d{1,3})?.*/, (_, a, b, c) => [a, b, c].filter(Boolean).join(' ')) },
+  { code: 'SE', flag: '🇸🇪', dial: '+46', min: 9, max: 9, ph: '70 123 45 67', fmt: d => d.replace(/^(\d{2})(\d{1,3})?(\d{1,2})?(\d{1,2})?.*/, (_, a, b, c, e) => [a, b, c, e].filter(Boolean).join(' ')) },
+];
+const getCountry = code => PHONE_COUNTRIES.find(c => c.code === code) || PHONE_COUNTRIES[0];
+const fmtPhone = (raw, c) => { const d = String(raw || '').replace(/\D/g, '').slice(0, c.max); return { digits: d, text: d ? c.fmt(d) : '' }; };
+
 function openContactSeller(initialTab = 'message') {
   const now = new Date();
   const today = new Date(now.getFullYear(), now.getMonth(), now.getDate());
@@ -651,7 +682,7 @@ function openContactSeller(initialTab = 'message') {
   const maxDate = new Date(today.getTime() + 90 * 86400000);
   let activeTab = initialTab, submitted = false;
   let tourType = 'in-person', selDate = new Date(tomorrow), selSlot = '10:00', viewMonth = new Date(selDate.getFullYear(), selDate.getMonth(), 1);
-  let fullName = '', email = '', phone = '', msg = `Hi, is the ${T.title} still available?`, consent = false, phoneRevealed = false, errMsg = '';
+  let fullName = '', email = '', phone = '', phoneCountry = 'US', msg = `Hi, is the ${T.title} still available?`, consent = false, phoneRevealed = false, errMsg = '';
   const sameDay = (a, b) => a && b && a.getFullYear() === b.getFullYear() && a.getMonth() === b.getMonth() && a.getDate() === b.getDate();
   const slotDisabled = t => sameDay(selDate, today) && Number(t.split(':')[0]) <= now.getHours();
 
@@ -659,7 +690,9 @@ function openContactSeller(initialTab = 'message') {
     const p = viewer.getPosition();
     const samples = sessionSamples.length ? sessionSamples.slice() : [[cur || T.first, Math.round(p.yaw * 1800 / Math.PI) / 10, Math.round(p.pitch * 1800 / Math.PI) / 10]];
     const leadVid = 'W-' + VID + '-' + Math.random().toString(36).slice(2, 5);
-    const lead = { vid: leadVid, name: fullName.trim().slice(0, 100), email: email.trim().slice(0, 160), phone: phone.trim().slice(0, 30), status, message: message.slice(0, 1500), enquired: Date.now(), source: EMBED ? 'dealer_website' : 'yachtway', sourceHost: EMBED ? SOURCE_HOST : 'yachtway.com', ...extra };
+    const c = getCountry(phoneCountry), fp = fmtPhone(phone, c);
+    const fullPhone = fp.digits ? `${c.dial} ${fp.text}` : '';
+    const lead = { vid: leadVid, name: fullName.trim().slice(0, 100), email: email.trim().slice(0, 160), phone: fullPhone.slice(0, 30), status, message: message.slice(0, 1500), enquired: Date.now(), source: EMBED ? 'dealer_website' : 'yachtway', sourceHost: EMBED ? SOURCE_HOST : 'yachtway.com', ...extra };
     const session = { sid: SID, vid: leadVid, t: STARTED_AT, s: samples };
     try {
       const key = 'yw_preview_leads_' + TOUR;
@@ -729,13 +762,19 @@ function openContactSeller(initialTab = 'message') {
   }
 
   function syncInputs() {
-    const n = stCard.querySelector('#stName'), em = stCard.querySelector('#stEmail'), ph = stCard.querySelector('#stPhone');
+    const n = stCard.querySelector('#stName'), em = stCard.querySelector('#stEmail'), ph = stCard.querySelector('#stPhone'), cc = stCard.querySelector('#stCc');
     const ms = stCard.querySelector('#stMsg'), cs = stCard.querySelector('#stConsent');
+    if (cc) phoneCountry = cc.value;
     if (n) fullName = n.value;
     if (em) email = em.value;
-    if (ph) { phone = ph.value.replace(/\D/g, '').slice(0, 15); ph.value = phone; }
+    if (ph) { const f = fmtPhone(ph.value, getCountry(phoneCountry)); phone = f.digits; ph.value = f.text; }
     if (ms) msg = ms.value;
     if (cs) consent = cs.checked;
+  }
+
+  function phoneFieldHtml(req) {
+    const c = getCountry(phoneCountry), fp = fmtPhone(phone, c);
+    return `<div class="st-field"><label for="stPhone">Phone${req ? ' <span class="req">*</span>' : ''}</label><div class="st-phone-wrap"><select class="st-cc" id="stCc" aria-label="Country code">${PHONE_COUNTRIES.map(x => `<option value="${x.code}"${x.code === c.code ? ' selected' : ''}>${x.flag} ${x.dial}</option>`).join('')}</select><input id="stPhone" type="tel" inputmode="numeric"${req ? ' required' : ''} autocomplete="tel-national" value="${escHtml(fp.text)}" placeholder="${escHtml(c.ph)}"></div></div>`;
   }
 
   function showSuccess(title, bodyText) {
@@ -767,7 +806,7 @@ function openContactSeller(initialTab = 'message') {
             <div class="st-field"><label for="stName">Full Name <span class="req">*</span></label><input id="stName" maxlength="100" required autocomplete="name" value="${escHtml(fullName)}" placeholder="Enter full name"></div>
             <div class="st-row2">
               <div class="st-field"><label for="stEmail">Email <span class="req">*</span></label><input id="stEmail" type="email" maxlength="160" required autocomplete="email" value="${escHtml(email)}" placeholder="name@example.com"></div>
-              <div class="st-field"><label for="stPhone">Phone</label><input id="stPhone" type="tel" inputmode="numeric" pattern="[0-9]*" maxlength="15" autocomplete="tel" value="${escHtml(phone)}" placeholder="3055550192"></div>
+              ${phoneFieldHtml(false)}
             </div>
             <div class="st-field"><label for="stMsg">Message <span class="req">*</span></label><textarea id="stMsg" required maxlength="1500">${escHtml(msg)}</textarea></div>
             <p class="st-err" id="stErr" role="alert">${escHtml(errMsg)}</p>
@@ -805,7 +844,7 @@ function openContactSeller(initialTab = 'message') {
             <div class="st-row3">
               <div class="st-field"><label for="stName">Full Name <span class="req">*</span></label><input id="stName" maxlength="100" required autocomplete="name" value="${escHtml(fullName)}" placeholder="Full name"></div>
               <div class="st-field"><label for="stEmail">Email <span class="req">*</span></label><input id="stEmail" type="email" maxlength="160" required autocomplete="email" value="${escHtml(email)}" placeholder="name@example.com"></div>
-              <div class="st-field"><label for="stPhone">Phone <span class="req">*</span></label><input id="stPhone" type="tel" inputmode="numeric" pattern="[0-9]*" maxlength="15" required autocomplete="tel" value="${escHtml(phone)}" placeholder="3055550192"></div>
+              ${phoneFieldHtml(true)}
             </div>
             <label class="st-check"><input type="checkbox" id="stConsent" ${consent ? 'checked' : ''}><span><strong>Optional:</strong> Email me updates on this vessel.</span></label>
           </form>
@@ -837,8 +876,16 @@ function openContactSeller(initialTab = 'message') {
     if (callBtn) callBtn.onclick = () => { syncInputs(); phoneRevealed = true; renderForm(); };
     const msgEl = stCard.querySelector('#stMsg'), waEl = stCard.querySelector('#stWa');
     if (msgEl && waEl) msgEl.oninput = () => { waEl.href = `https://wa.me/${String(SELLER_WA).replace(/\D/g, '')}?text=${encodeURIComponent(msgEl.value)}`; };
-    const phoneEl = stCard.querySelector('#stPhone');
-    if (phoneEl) phoneEl.oninput = () => { const d = phoneEl.value.replace(/\D/g, '').slice(0, 15); if (phoneEl.value !== d) phoneEl.value = d; phone = d; };
+    const phoneEl = stCard.querySelector('#stPhone'), ccEl = stCard.querySelector('#stCc');
+    const applyPhone = () => {
+      if (!phoneEl) return;
+      const c = getCountry(phoneCountry), f = fmtPhone(phoneEl.value, c);
+      phone = f.digits;
+      phoneEl.value = f.text;
+      phoneEl.placeholder = c.ph;
+    };
+    if (phoneEl) phoneEl.oninput = applyPhone;
+    if (ccEl) ccEl.onchange = () => { phoneCountry = ccEl.value; applyPhone(); phoneEl?.focus(); };
 
     if (!isMsg) {
       stCard.querySelectorAll('[data-type]').forEach(b => b.onclick = () => {
@@ -856,8 +903,9 @@ function openContactSeller(initialTab = 'message') {
       if (stCard.querySelector('[name=company]').value) return;
       if (!fullName.trim()) { setErr('Please enter your full name.', '#stName'); return; }
       if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email.trim())) { setErr('Please enter a valid email address.', '#stEmail'); return; }
+      const pc = getCountry(phoneCountry);
       if (isMsg) {
-        if (phone && phone.length < 7) { setErr('Please enter a valid phone number.', '#stPhone'); return; }
+        if (phone && (phone.length < pc.min || phone.length > pc.max)) { setErr(`Please enter a valid ${pc.code} phone number.`, '#stPhone'); return; }
         if (!msg.trim()) { setErr('Please enter a message.', '#stMsg'); return; }
         submitted = true;
         saveLead({ status: 'New', message: msg.trim() });
@@ -865,7 +913,7 @@ function openContactSeller(initialTab = 'message') {
       } else {
         if (!selDate) { setErr('Please select a date.'); return; }
         if (!selSlot || slotDisabled(selSlot)) { setErr('Please select an available time slot.'); return; }
-        if (phone.replace(/\D/g, '').length < 7) { setErr('Please enter a valid phone number.', '#stPhone'); return; }
+        if (phone.length < pc.min || phone.length > pc.max) { setErr(`Please enter a valid ${pc.code} phone number.`, '#stPhone'); return; }
         submitted = true;
         const dateLabel = selDate.toLocaleDateString('en-US', { weekday: 'short', month: 'short', day: 'numeric' });
         const timeLabel = fmt12(selSlot);
