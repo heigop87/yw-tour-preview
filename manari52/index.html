@@ -731,7 +731,7 @@ function openContactSeller(initialTab = 'message') {
     const ms = stCard.querySelector('#stMsg'), cs = stCard.querySelector('#stConsent');
     if (n) fullName = n.value;
     if (em) email = em.value;
-    if (ph) phone = ph.value;
+    if (ph) { phone = ph.value.replace(/\D/g, '').slice(0, 15); ph.value = phone; }
     if (ms) msg = ms.value;
     if (cs) consent = cs.checked;
   }
@@ -765,7 +765,7 @@ function openContactSeller(initialTab = 'message') {
             <div class="st-field"><label for="stName">Full Name <span class="req">*</span></label><input id="stName" maxlength="100" required autocomplete="name" value="${escHtml(fullName)}" placeholder="Enter full name"></div>
             <div class="st-row2">
               <div class="st-field"><label for="stEmail">Email <span class="req">*</span></label><input id="stEmail" type="email" maxlength="160" required autocomplete="email" value="${escHtml(email)}" placeholder="name@example.com"></div>
-              <div class="st-field"><label for="stPhone">Phone</label><input id="stPhone" type="tel" maxlength="30" autocomplete="tel" value="${escHtml(phone)}" placeholder="+1 (305) 555-0192"></div>
+              <div class="st-field"><label for="stPhone">Phone</label><input id="stPhone" type="tel" inputmode="numeric" pattern="[0-9]*" maxlength="15" autocomplete="tel" value="${escHtml(phone)}" placeholder="3055550192"></div>
             </div>
             <div class="st-field"><label for="stMsg">Message <span class="req">*</span></label><textarea id="stMsg" required maxlength="1500">${escHtml(msg)}</textarea></div>
             <p class="st-err" id="stErr" role="alert">${escHtml(errMsg)}</p>
@@ -803,7 +803,7 @@ function openContactSeller(initialTab = 'message') {
             <div class="st-field"><label for="stName">Full Name <span class="req">*</span></label><input id="stName" maxlength="100" required autocomplete="name" value="${escHtml(fullName)}" placeholder="Enter full name"></div>
             <div class="st-row2">
               <div class="st-field"><label for="stEmail">Email <span class="req">*</span></label><input id="stEmail" type="email" maxlength="160" required autocomplete="email" value="${escHtml(email)}" placeholder="name@example.com"></div>
-              <div class="st-field"><label for="stPhone">Phone <span class="req">*</span></label><input id="stPhone" type="tel" maxlength="30" required autocomplete="tel" value="${escHtml(phone)}" placeholder="+1 (305) 555-0192"></div>
+              <div class="st-field"><label for="stPhone">Phone <span class="req">*</span></label><input id="stPhone" type="tel" inputmode="numeric" pattern="[0-9]*" maxlength="15" required autocomplete="tel" value="${escHtml(phone)}" placeholder="3055550192"></div>
             </div>
             <label class="st-check"><input type="checkbox" id="stConsent" ${consent ? 'checked' : ''}><span><strong>Optional:</strong> Email me updates on this vessel.</span></label>
           </form>
@@ -835,6 +835,8 @@ function openContactSeller(initialTab = 'message') {
     if (callBtn) callBtn.onclick = () => { syncInputs(); phoneRevealed = true; renderForm(); };
     const msgEl = stCard.querySelector('#stMsg'), waEl = stCard.querySelector('#stWa');
     if (msgEl && waEl) msgEl.oninput = () => { waEl.href = `https://wa.me/${String(SELLER_WA).replace(/\D/g, '')}?text=${encodeURIComponent(msgEl.value)}`; };
+    const phoneEl = stCard.querySelector('#stPhone');
+    if (phoneEl) phoneEl.oninput = () => { const d = phoneEl.value.replace(/\D/g, '').slice(0, 15); if (phoneEl.value !== d) phoneEl.value = d; phone = d; };
 
     if (!isMsg) {
       stCard.querySelectorAll('[data-type]').forEach(b => b.onclick = () => {
@@ -853,6 +855,7 @@ function openContactSeller(initialTab = 'message') {
       if (!fullName.trim()) { setErr('Please enter your full name.', '#stName'); return; }
       if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email.trim())) { setErr('Please enter a valid email address.', '#stEmail'); return; }
       if (isMsg) {
+        if (phone && phone.length < 7) { setErr('Please enter a valid phone number.', '#stPhone'); return; }
         if (!msg.trim()) { setErr('Please enter a message.', '#stMsg'); return; }
         submitted = true;
         saveLead({ status: 'New', message: msg.trim() });
