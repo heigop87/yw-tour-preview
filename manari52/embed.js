@@ -9,11 +9,13 @@ css.textContent = `
 .ye p{margin:0 0 12px;color:var(--label2);font-size:13px;line-height:18px}
 .ye section{margin:0 0 24px}
 .ye p.ye-hint{margin:8px 0 0}.ye-hint a{color:var(--tint);font-weight:600;text-decoration:none;white-space:nowrap}
-.ye textarea{width:100%;height:132px;margin:12px 0;box-sizing:border-box;border:0;border-radius:12px;padding:12px;background:var(--group);color:var(--label);font:12px/1.5 ui-monospace,Menlo,monospace;resize:none}
+.ye textarea{width:100%;height:118px;margin:12px 0;box-sizing:border-box;border:1px solid #e4e4e7;border-radius:12px;padding:12px;background:#f8f8fa;color:var(--label);font:12px/1.5 ui-monospace,Menlo,monospace;resize:none}
 .ye-row{display:flex;gap:8px}
-.ye-btn{flex:1;min-height:44px;border:0;border-radius:12px;font:600 15px Figtree,sans-serif;cursor:pointer;background:var(--tintFill);color:var(--tint)}
-.ye-btn.f{background:var(--tint);color:#fff}
-.ye-card{background:var(--group);border-radius:16px;padding:4px 16px}
+.ye-btn{flex:1;min-height:42px;border:1px solid #dcdfe6;border-radius:10px;font:600 14px Figtree,sans-serif;cursor:pointer;background:#fff;color:var(--label)}
+.ye-btn:hover{background:#f7f7f9}
+.ye-btn.f{background:var(--tint);border-color:var(--tint);color:#fff}
+.ye-btn.f:hover{background:#3e0b87}
+.ye-card{background:var(--group);border:1px solid #ececef;border-radius:14px;padding:2px 16px}
 .ye details{border-bottom:1px solid rgba(60,60,67,.12);padding:12px 0}
 .ye details:last-child{border:0}
 .ye summary{cursor:pointer;font-weight:600;list-style:none;display:flex;justify-content:space-between}
