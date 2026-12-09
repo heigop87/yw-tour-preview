@@ -618,7 +618,8 @@ addEventListener('pointerup', up); addEventListener('pointercancel', up);
 
 // viewing analytics: one sample a second (spot + view direction), sent in batches
 // embedded on a dealer site: guest view only, logo opens the full tour on YachtWay, visits tagged with the host site
-const EMBED = window.top !== window.self || Q.has('embed');
+const SAME_ORIGIN_HOST = (() => { try { return window.top !== window.self && window.top.location.origin === location.origin; } catch { return false; } })();
+const EMBED = Q.has('embed') || (window.top !== window.self && !(SAME_ORIGIN_HOST && ['owner', 'names', 'screens', 'measure', 'shoot'].includes(Q.get('view'))));
 const INQUIRE_ON = EMBED && Q.get('inquire') !== '0';
 const parseHost = u => { try { const p = new URL(u); return /^https?:$/i.test(p.protocol) ? p.host : ''; } catch { return ''; } };
 const validHost = h => { const s = String(h || '').trim().toLowerCase(); return /^[a-z0-9](?:[a-z0-9.-]{0,98}[a-z0-9])?$/.test(s) && !s.includes('..') ? s : ''; };
