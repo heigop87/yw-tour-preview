@@ -1,0 +1,730 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>YachtWay 3D Tour Analytics Prototype | Drive &amp; Profile Analytics</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Figtree:wght@400;500;600;700&family=Poppins:wght@500;600;700&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --bg: #f6f6f7;
+    --surface: #ffffff;
+    --border: #e5e5ea;
+    --border-strong: #dcdcde;
+    --text: #12121c;
+    --muted: #666670;
+    --subtle: #727279;
+    --purple: #4b0ea3;
+    --purple-hover: #3b0a82;
+    --purple-tint: #f3edfb;
+    --drive-brand: #3d1b74;
+    --drive-brand-hover: #300f5f;
+    --drive-tint: #f3f0fa;
+    --drive-dark: #260754;
+    --ok-bg: #d1fadf;
+    --ok-text: #027a48;
+  }
+  * { box-sizing: border-box; }
+  html, body {
+    margin: 0;
+    height: 100%;
+    background: var(--bg);
+    color: var(--text);
+    font-family: Figtree, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+    -webkit-font-smoothing: antialiased;
+  }
+  button, input { font-family: inherit; }
+  .tabular { font-variant-numeric: tabular-nums; }
+
+  /* Top App Bar */
+  .topbar {
+    position: sticky;
+    top: 0;
+    z-index: 40;
+    height: 56px;
+    background: rgba(255, 255, 255, 0.96);
+    backdrop-filter: blur(12px);
+    border-bottom: 1px solid var(--border);
+    padding: 0 20px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 14px;
+  }
+  .tb-left { display: flex; align-items: center; gap: 10px; min-width: 0; }
+  .yw-mark {
+    width: 30px; height: 30px; border-radius: 9px;
+    background: var(--purple); color: #fff;
+    display: grid; place-items: center;
+    font: 700 11px Poppins, sans-serif; letter-spacing: 0.02em;
+    flex: none;
+  }
+  .tb-title { font: 600 14px/18px Poppins, sans-serif; color: var(--text); white-space: nowrap; }
+  .tb-sub { font-size: 12px; color: var(--subtle); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .tb-back {
+    height: 34px; padding: 0 12px; border-radius: 9px;
+    border: 1px solid var(--border-strong); background: #fff; color: var(--text);
+    font-size: 13px; font-weight: 600; cursor: pointer;
+    display: inline-flex; align-items: center; gap: 6px; white-space: nowrap;
+  }
+  .tb-back:hover { background: #f9fafb; border-color: #c7c7cf; }
+
+  /* Inline Tour Switcher in Split View */
+  .picker-wrap { position: relative; }
+  .picker-btn {
+    height: 34px; padding: 0 10px 0 6px; border-radius: 9px;
+    border: 1px solid var(--border-strong); background: #fff; color: var(--text);
+    font-size: 13px; font-weight: 600; cursor: pointer;
+    display: inline-flex; align-items: center; gap: 8px; white-space: nowrap;
+  }
+  .picker-btn:hover { border-color: var(--purple); }
+  .picker-btn img { width: 22px; height: 22px; border-radius: 6px; object-fit: cover; flex: none; }
+  .picker-menu {
+    position: absolute; left: 0; top: calc(100% + 8px); width: 310px;
+    background: #fff; border: 1px solid var(--border); border-radius: 14px;
+    padding: 6px; z-index: 60;
+    box-shadow: 0 18px 44px -12px rgba(16, 24, 40, 0.22), 0 2px 8px rgba(16, 24, 40, 0.08);
+  }
+  .picker-hd { font-size: 11px; font-weight: 600; text-transform: uppercase; letter-spacing: 0.05em; color: var(--subtle); padding: 6px 10px 4px; }
+  .picker-item {
+    width: 100%; border: 0; background: transparent; border-radius: 10px;
+    padding: 8px 10px; display: flex; align-items: center; gap: 10px;
+    text-align: left; cursor: pointer;
+  }
+  .picker-item:hover { background: #f6f6f7; }
+  .picker-item.on { background: var(--purple-tint); }
+  .picker-item img { width: 42px; height: 30px; border-radius: 7px; object-fit: cover; flex: none; background: #e4e4e7; }
+  .picker-name { display: block; font-size: 13px; font-weight: 600; color: var(--text); }
+  .picker-meta { display: block; font-size: 11px; color: var(--subtle); }
+  .picker-active { margin-left: auto; font-size: 11px; font-weight: 600; color: var(--purple); }
+
+  /* Surface Tabs */
+  .seg { display: inline-flex; padding: 3px; border-radius: 11px; background: #f1f1f4; gap: 2px; flex: none; }
+  .seg button {
+    border: 0; background: transparent; color: #575760;
+    padding: 6px 12px; border-radius: 8px; font-size: 12px; font-weight: 600;
+    cursor: pointer; white-space: nowrap; transition: background 0.15s, color 0.15s;
+  }
+  .seg button.on { background: #fff; color: var(--text); box-shadow: 0 1px 2px rgba(16, 24, 40, 0.08); }
+  .seg button.on.accent { color: var(--purple); }
+
+  .tb-ext {
+    height: 34px; padding: 0 11px; border-radius: 9px;
+    border: 1px solid var(--border-strong); background: #fff; color: var(--text);
+    font-size: 12px; font-weight: 600; text-decoration: none;
+    display: inline-flex; align-items: center; gap: 5px; white-space: nowrap;
+  }
+  .tb-ext:hover { border-color: var(--purple); color: var(--purple); }
+
+  /* Page container */
+  .wrap { max-width: 1280px; margin: 0 auto; padding: 20px; }
+
+  /* Full-height Real 3D Tour + Side Panel Stage */
+  .live-stage {
+    position: relative;
+    width: 100%;
+    height: calc(100vh - 56px);
+    background: #000;
+    overflow: hidden;
+  }
+  .live-stage iframe {
+    width: 100%;
+    height: 100%;
+    border: 0;
+    display: block;
+    background: #000;
+  }
+  .live-loader {
+    position: absolute; inset: 0; display: flex; flex-direction: column;
+    align-items: center; justify-content: center; gap: 10px;
+    background: #121216; color: #fff; font-size: 14px; font-weight: 500;
+    pointer-events: none; transition: opacity 0.25s;
+  }
+  .live-loader.done { opacity: 0; }
+  .spinner {
+    width: 28px; height: 28px; border-radius: 50%;
+    border: 3px solid rgba(255,255,255,0.2); border-top-color: #fff;
+    animation: spin 0.75s linear infinite;
+  }
+  @keyframes spin { to { transform: rotate(360deg); } }
+
+  /* YachtWay Drive Layout */
+  .card { background: var(--surface); border: 1px solid var(--border); border-radius: 16px; overflow: hidden; }
+  .drive-bar {
+    display: flex; align-items: center; justify-content: space-between; gap: 12px;
+    padding: 12px 20px; border-bottom: 1px solid #f1f1f2; flex-wrap: wrap;
+  }
+  .drive-brand-lbl { font: 700 14px Poppins, sans-serif; color: var(--drive-dark); }
+  .pill-hint {
+    font-size: 12px; font-weight: 600; color: var(--drive-brand);
+    background: var(--drive-tint); padding: 3px 10px; border-radius: 999px;
+  }
+  .drive-grid { display: grid; grid-template-columns: 248px minmax(0, 1fr); min-height: 600px; }
+  .drive-side { border-right: 1px solid #f1f1f2; padding: 14px; display: flex; flex-direction: column; gap: 18px; background: #fff; }
+  .btn-studio {
+    width: 100%; height: 42px; border: 0; border-radius: 11px;
+    background: var(--drive-brand); color: #fff; font-size: 13px; font-weight: 600; cursor: pointer;
+  }
+  .btn-studio:hover { background: var(--drive-brand-hover); }
+  .side-sec-lbl { font-size: 11px; font-weight: 600; text-transform: uppercase; letter-spacing: 0.05em; color: var(--subtle); padding: 0 10px 6px; }
+  .side-nav {
+    width: 100%; border: 0; background: transparent; border-radius: 9px;
+    padding: 8px 10px; font-size: 13px; color: #3c3c46; cursor: pointer;
+    display: flex; align-items: center; justify-content: space-between; text-align: left;
+  }
+  .side-nav:hover { background: #f9fafb; }
+  .side-nav.on { background: var(--drive-tint); color: var(--drive-dark); font-weight: 600; }
+  .side-cnt { font-size: 11px; font-weight: 600; padding: 2px 7px; border-radius: 999px; background: #e0d8f2; color: var(--drive-dark); }
+  .drive-main { background: #f9fafb; padding: 22px 24px; min-width: 0; }
+  .crumb { font-size: 12px; color: var(--subtle); margin-bottom: 6px; }
+  .crumb strong { color: var(--text); }
+  .h2 { font: 700 20px/26px Poppins, sans-serif; margin: 0 0 16px; color: var(--text); }
+  .folder-tabs { display: flex; gap: 4px; border-bottom: 1px solid var(--border); margin-bottom: 20px; overflow-x: auto; }
+  .folder-tab {
+    padding: 9px 14px; font-size: 13px; font-weight: 600; color: var(--subtle);
+    border-bottom: 2px solid transparent; white-space: nowrap;
+  }
+  .folder-tab.on { color: var(--drive-dark); border-bottom-color: var(--drive-brand); }
+  .folder-tab span { margin-left: 5px; font-size: 11px; padding: 2px 6px; border-radius: 6px; background: #ececef; color: #3c3c46; }
+
+  .tour-item {
+    background: #fff; border: 1px solid var(--border-strong); border-radius: 16px;
+    padding: 18px; max-width: 860px; display: flex; flex-direction: column; gap: 16px;
+  }
+  .tour-item-top { display: flex; align-items: center; justify-content: space-between; gap: 16px; flex-wrap: wrap; }
+  .tour-thumb { width: 104px; height: 68px; border-radius: 11px; object-fit: cover; flex: none; background: #e4e4e7; }
+  .tour-info { flex: 1; min-width: 180px; }
+  .tour-name { font: 700 16px/21px Poppins, sans-serif; color: var(--text); }
+  .tour-sub { font-size: 12px; color: #575760; margin-top: 2px; }
+  .tour-url { font: 400 12px/16px ui-monospace, Menlo, monospace; color: var(--subtle); margin-top: 3px; word-break: break-all; }
+  .btn-primary {
+    height: 40px; padding: 0 18px; border: 0; border-radius: 10px;
+    background: var(--purple); color: #fff; font-size: 13px; font-weight: 600;
+    cursor: pointer; display: inline-flex; align-items: center; gap: 7px; white-space: nowrap;
+  }
+  .btn-primary:hover { background: var(--purple-hover); }
+  .btn-sec {
+    height: 40px; padding: 0 14px; border: 1px solid var(--border-strong); border-radius: 10px;
+    background: #fff; color: #22222d; font-size: 13px; font-weight: 600; cursor: pointer;
+  }
+  .btn-sec:hover { background: #f9fafb; }
+  .mini-kpis {
+    display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 10px;
+    padding-top: 14px; border-top: 1px solid #f1f1f2;
+  }
+  .mini-kpi { background: #f9fafb; border-radius: 11px; padding: 10px 12px; }
+  .mini-kpi-lbl { font-size: 11px; color: var(--subtle); }
+  .mini-kpi-val { font-size: 16px; font-weight: 700; color: var(--text); margin-top: 2px; }
+  .mini-kpi-sub { font-size: 11px; font-weight: 600; color: var(--ok-text); margin-left: 4px; }
+
+  /* Drive 3D Tours Directory Grid */
+  .dir-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(320px, 1fr)); gap: 14px; }
+  .dir-card {
+    background: #fff; border: 1px solid var(--border-strong); border-radius: 16px;
+    overflow: hidden; text-align: left; padding: 0; cursor: pointer;
+    transition: border-color 0.15s, box-shadow 0.15s, transform 0.15s;
+    display: flex; flex-direction: column;
+  }
+  .dir-card:hover { border-color: var(--purple); box-shadow: 0 10px 24px -10px rgba(75, 14, 163, 0.22); transform: translateY(-1px); }
+  .dir-cover { position: relative; width: 100%; height: 158px; overflow: hidden; background: #18181b; }
+  .dir-cover img { width: 100%; height: 100%; object-fit: cover; display: block; }
+  .dir-badge {
+    position: absolute; top: 10px; left: 10px;
+    padding: 4px 9px; border-radius: 999px;
+    background: rgba(17, 17, 20, 0.72); backdrop-filter: blur(8px);
+    color: #fff; font-size: 11px; font-weight: 600;
+  }
+  .dir-cta {
+    position: absolute; bottom: 10px; right: 10px;
+    padding: 5px 10px; border-radius: 999px;
+    background: var(--purple); color: #fff; font-size: 11px; font-weight: 600;
+  }
+  .dir-body { padding: 14px 16px; }
+  .dir-title { font: 700 15px/20px Poppins, sans-serif; color: var(--text); }
+  .dir-meta { font-size: 12px; color: var(--subtle); margin-top: 2px; }
+  .dir-stats { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; margin-top: 12px; padding-top: 12px; border-top: 1px solid #f1f1f2; font-size: 12px; }
+  .dir-stats span { display: block; color: var(--subtle); font-size: 11px; }
+  .dir-stats strong { font-size: 14px; color: var(--text); }
+
+  /* Profile Analytics Surface */
+  .pa-stack { display: flex; flex-direction: column; gap: 18px; }
+  .pa-head { background: #fff; border: 1px solid var(--border); border-radius: 16px; padding: 20px; }
+  .pa-top { display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap; margin-bottom: 16px; }
+  .pa-avatar { width: 40px; height: 40px; border-radius: 11px; background: #12121c; color: #fff; display: grid; place-items: center; font: 700 13px Poppins, sans-serif; }
+  .pa-kpis { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px; }
+  .pa-kpi { border: 1px solid #ececef; border-radius: 12px; padding: 14px 16px; }
+  .pa-kpi.hl { border-color: #d6bbfb; background: #faf8ff; }
+  .pa-kpi-lbl { font-size: 12px; color: var(--subtle); margin-bottom: 4px; }
+  .pa-kpi.hl .pa-kpi-lbl { color: var(--purple); font-weight: 600; }
+  .pa-kpi-num { font: 600 22px/28px Poppins, sans-serif; color: var(--text); }
+  .pa-kpi-num small { font: 400 12px Figtree, sans-serif; color: var(--subtle); margin-left: 4px; }
+
+  .pa-tabs { display: flex; gap: 8px; flex-wrap: wrap; }
+  .pa-tab {
+    flex: 1 1 120px; height: 40px; border-radius: 11px;
+    border: 1px solid var(--border); background: #fff; color: #575760;
+    font-size: 13px; font-weight: 500; cursor: pointer;
+  }
+  .pa-tab.on { background: #12121c; border-color: #12121c; color: #fff; font-weight: 600; }
+
+  .tbl-head { padding: 14px 18px; border-bottom: 1px solid #ececef; display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap; }
+  .search-in {
+    height: 36px; padding: 0 12px; border-radius: 10px;
+    border: 1px solid var(--border-strong); background: #fff; color: var(--text);
+    font-size: 13px; width: 240px; outline: none;
+  }
+  .search-in:focus { border-color: var(--purple); }
+  table.yw-tbl { width: 100%; border-collapse: collapse; font-size: 13px; }
+  table.yw-tbl th {
+    text-align: left; padding: 11px 16px; background: #f9fafb;
+    border-bottom: 1px solid #ececef; font-size: 12px; font-weight: 500; color: var(--subtle);
+  }
+  table.yw-tbl td { padding: 12px 16px; border-bottom: 1px solid #f1f1f2; vertical-align: middle; }
+  table.yw-tbl tbody tr { cursor: pointer; transition: background 0.12s; }
+  table.yw-tbl tbody tr:hover { background: #faf8ff; }
+  table.yw-tbl .num { text-align: right; }
+  .row-boat { display: flex; align-items: center; gap: 12px; }
+  .row-boat img { width: 58px; height: 40px; border-radius: 8px; object-fit: cover; flex: none; background: #e4e4e7; }
+  .row-title { font-weight: 600; color: var(--text); }
+  .row-meta { font-size: 12px; color: var(--subtle); }
+  .pill-btn {
+    display: inline-flex; align-items: center; gap: 5px;
+    padding: 6px 12px; border-radius: 8px; border: 0;
+    background: var(--purple-tint); color: var(--purple);
+    font-size: 12px; font-weight: 600; cursor: pointer; white-space: nowrap;
+  }
+  .pill-btn:hover { background: #e7dbf8; }
+
+  @media (max-width: 820px) {
+    .drive-grid { grid-template-columns: 1fr; }
+    .drive-side { border-right: 0; border-bottom: 1px solid #f1f1f2; }
+    .pa-kpis { grid-template-columns: 1fr; }
+    .mini-kpis { grid-template-columns: repeat(2, 1fr); }
+    .tb-sub { display: none; }
+  }
+</style>
+</head>
+<body>
+
+<div id="topBar" class="topbar"></div>
+<div id="app"></div>
+
+<script>
+// Resolve tour URLs relative when hosted on GitHub Pages, or absolute if opened locally from disk
+const BASE = location.protocol.startsWith('http') ? './' : 'https://heigop87.github.io/yw-tour-preview/';
+
+const TOURS = [
+  {
+    id: 'manari52',
+    name: 'Manari 52',
+    meta: '52 ft · 12 spots · Main deck & lower deck',
+    broker: 'Marco Rossi',
+    folder: 'Manari 52',
+    thumb: BASE + 'manari52/thumb/Aft_deck_PAN001.jpg',
+    ownerUrl: BASE + 'manari52/?view=owner',
+    publicUrl: 'https://tour.yachtway.com/manari52/',
+    topSpot: 'Aft deck',
+    topShare: 27,
+    stats: {
+      '7':  { viewers: 191, deltaV: '+24%', avg: 40, back: 6, leads: 5 },
+      '30': { viewers: 541, deltaV: '+19%', avg: 38, back: 18, leads: 7 },
+    },
+  },
+  {
+    id: 'fjord44',
+    name: 'Fjord 44 Open',
+    meta: '44 ft · 9 spots · Main deck & lower deck',
+    broker: 'Elena Vance',
+    folder: 'Fjord 44 Open',
+    thumb: BASE + 'fjord44/thumb/Aft_deck_PAN006.jpg',
+    ownerUrl: BASE + 'fjord44/?view=owner',
+    publicUrl: 'https://tour.yachtway.com/fjord44/',
+    topSpot: 'Helm',
+    topShare: 30,
+    stats: {
+      '7':  { viewers: 161, deltaV: '+16%', avg: 48, back: 9, leads: 5 },
+      '30': { viewers: 161, deltaV: '+16%', avg: 48, back: 9, leads: 5 },
+    },
+  },
+];
+
+const state = {
+  surface: new URLSearchParams(location.search).get('view') === 'drive' ? 'drive'
+         : new URLSearchParams(location.search).get('view') === 'analytics' ? 'analytics'
+         : 'split', // start on real Manari 52 + side-panel view or switch directly from Drive / Analytics
+  returnTo: 'drive',
+  drivePage: 'boat-tour', // 'boat-tour' | 'all-tours'
+  analyticsTab: '3d-tours', // '3d-tours' | 'my-listings' | 'leader-board'
+  selectedTourId: 'manari52',
+  range: '7',
+  pickerOpen: false,
+  search: '',
+};
+
+const curTour = () => TOURS.find(t => t.id === state.selectedTourId) || TOURS[0];
+const fmtSec = s => s >= 60 ? `${Math.floor(s / 60)}m ${s % 60}s` : `${s}s`;
+
+function setSurface(s) {
+  state.surface = s;
+  state.pickerOpen = false;
+  render();
+}
+
+function openTourInsights(id, from) {
+  state.selectedTourId = id;
+  if (from) state.returnTo = from;
+  state.surface = 'split';
+  state.pickerOpen = false;
+  render();
+}
+
+function switchTour(id) {
+  state.selectedTourId = id;
+  state.pickerOpen = false;
+  render();
+}
+
+function onTourFrameLoad(frame) {
+  const loader = document.getElementById('liveLoader');
+  if (loader) loader.classList.add('done');
+  // Same-origin polish: hide the prototype Guest/Owner toggle pill inside the iframe
+  // so it looks like real YachtWay Dealer Insights (always authenticated in Owner mode)
+  try {
+    const doc = frame.contentDocument;
+    if (!doc) return;
+    const style = doc.createElement('style');
+    style.textContent = '#views { display: none !important; }';
+    doc.head.appendChild(style);
+  } catch {}
+}
+
+document.addEventListener('click', e => {
+  if (state.pickerOpen && !e.target.closest('.picker-wrap')) {
+    state.pickerOpen = false;
+    renderTopBar();
+  }
+});
+
+function renderTopBar() {
+  const t = curTour();
+  const isSplit = state.surface === 'split';
+  document.getElementById('topBar').innerHTML = `
+    <div class="tb-left">
+      ${isSplit ? `
+        <button class="tb-back" onclick="setSurface('${state.returnTo}')">&larr; Back to ${state.returnTo === 'analytics' ? 'Profile Analytics' : 'Drive'}</button>
+        <div class="picker-wrap">
+          <button class="picker-btn" onclick="state.pickerOpen=!state.pickerOpen;renderTopBar()">
+            <img src="${t.thumb}" alt="">
+            <span>${t.name}</span>
+            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="m6 9 6 6 6-6"/></svg>
+          </button>
+          ${state.pickerOpen ? `
+            <div class="picker-menu">
+              <div class="picker-hd">Switch 3D Tour</div>
+              ${TOURS.map(x => `
+                <button class="picker-item ${x.id === t.id ? 'on' : ''}" onclick="switchTour('${x.id}')">
+                  <img src="${x.thumb}" alt="">
+                  <span>
+                    <span class="picker-name">${x.name}</span>
+                    <span class="picker-meta tabular">${x.stats[state.range].viewers} viewers · ${x.stats[state.range].leads} leads</span>
+                  </span>
+                  ${x.id === t.id ? '<span class="picker-active">Active</span>' : ''}
+                </button>
+              `).join('')}
+            </div>` : ''}
+        </div>
+        <span class="tb-sub">Live 360° tour + side-panel analytics (try Heat on 360 at bottom-right)</span>
+      ` : `
+        <span class="yw-mark">YW</span>
+        <div>
+          <div class="tb-title">YachtWay 3D Tour Analytics Prototype</div>
+          <div class="tb-sub">Pick a 3D Tour in Drive or Profile Analytics to open the real Manari 52 tour + side panel</div>
+        </div>
+      `}
+    </div>
+
+    <div style="display:flex;align-items:center;gap:10px">
+      <div class="seg" role="tablist">
+        <button class="${state.surface === 'drive' ? 'on' : ''}" onclick="setSurface('drive')">1. YachtWay Drive</button>
+        <button class="${state.surface === 'analytics' ? 'on' : ''}" onclick="setSurface('analytics')">2. Profile Analytics</button>
+        <button class="${state.surface === 'split' ? 'on accent' : ''}" onclick="openTourInsights(state.selectedTourId)">3. Live 3D Tour + Panel</button>
+      </div>
+      ${isSplit ? `<a class="tb-ext" href="${t.ownerUrl}" target="_blank" rel="noopener">Full tab &#8599;</a>` : ''}
+    </div>`;
+}
+
+function renderDrive() {
+  const t = curTour();
+  const st = t.stats[state.range];
+  const q = state.search.toLowerCase();
+  const list = TOURS.filter(x => x.name.toLowerCase().includes(q));
+  return `
+    <div class="wrap">
+      <div class="card">
+        <div class="drive-bar">
+          <div style="display:flex;align-items:center;gap:10px;flex-wrap:wrap">
+            <span class="drive-brand-lbl">YachtWay Drive</span>
+            <span class="pill-hint">Click Open with Insights to launch the real 3D Tour + side panel</span>
+          </div>
+          <div class="seg">
+            <button class="${state.drivePage === 'boat-tour' ? 'on accent' : ''}" onclick="state.drivePage='boat-tour';render()">Boat Folder Tab</button>
+            <button class="${state.drivePage === 'all-tours' ? 'on accent' : ''}" onclick="state.drivePage='all-tours';render()">3D Tours Directory</button>
+          </div>
+        </div>
+
+        <div class="drive-grid">
+          <aside class="drive-side">
+            <button class="btn-studio" type="button">Book YachtWay Studio</button>
+            <div>
+              <div class="side-sec-lbl">Folders</div>
+              <button class="side-nav ${state.drivePage === 'boat-tour' ? 'on' : ''}" onclick="state.drivePage='boat-tour';render()">
+                <span>Boats</span><span style="font-size:12px;color:var(--subtle)">18</span>
+              </button>
+            </div>
+            <div>
+              <div class="side-sec-lbl">Tools</div>
+              <button class="side-nav ${state.drivePage === 'all-tours' ? 'on' : ''}" onclick="state.drivePage='all-tours';render()">
+                <span>3D Tours</span><span class="side-cnt">${TOURS.length}</span>
+              </button>
+              <button class="side-nav" type="button"><span>Recent</span></button>
+              <button class="side-nav" type="button"><span>Trash</span></button>
+            </div>
+          </aside>
+
+          <main class="drive-main">
+            ${state.drivePage === 'boat-tour' ? `
+              <div class="crumb">Boats / <strong>${t.folder}</strong></div>
+              <h2 class="h2">${t.name}</h2>
+              <div class="folder-tabs">
+                <span class="folder-tab">Photos <span>48</span></span>
+                <span class="folder-tab">Videos <span>3</span></span>
+                <span class="folder-tab on">3D Tour <span>1</span></span>
+                <span class="folder-tab">Documents <span>6</span></span>
+              </div>
+
+              <div class="tour-item">
+                <div class="tour-item-top">
+                  <img class="tour-thumb" src="${t.thumb}" alt="${t.name}">
+                  <div class="tour-info">
+                    <div class="tour-name">${t.name} 3D Tour</div>
+                    <div class="tour-sub">YachtWay · 3D Tour · ${t.meta}</div>
+                    <div class="tour-url">${t.publicUrl}</div>
+                  </div>
+                  <div style="display:flex;gap:8px;flex-wrap:wrap">
+                    <button class="btn-primary" onclick="openTourInsights('${t.id}','drive')">Open with Insights &rarr;</button>
+                    <button class="btn-sec" type="button" onclick="navigator.clipboard?.writeText('${t.publicUrl}');this.textContent='Copied';setTimeout(()=>this.textContent='Copy link',1200)">Copy link</button>
+                  </div>
+                </div>
+                <div class="mini-kpis tabular">
+                  <div class="mini-kpi">
+                    <div class="mini-kpi-lbl">7d viewers</div>
+                    <div class="mini-kpi-val">${st.viewers}<span class="mini-kpi-sub">${st.deltaV}</span></div>
+                  </div>
+                  <div class="mini-kpi">
+                    <div class="mini-kpi-lbl">Avg visit</div>
+                    <div class="mini-kpi-val">${fmtSec(st.avg)}</div>
+                  </div>
+                  <div class="mini-kpi">
+                    <div class="mini-kpi-lbl">Inquiries</div>
+                    <div class="mini-kpi-val">${st.leads}</div>
+                  </div>
+                  <div class="mini-kpi">
+                    <div class="mini-kpi-lbl">Top spot</div>
+                    <div class="mini-kpi-val">${t.topSpot} (${t.topShare}%)</div>
+                  </div>
+                </div>
+              </div>
+            ` : `
+              <div style="display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;margin-bottom:16px">
+                <div>
+                  <h2 class="h2" style="margin:0">3D Tours (${TOURS.length})</h2>
+                  <div style="font-size:12px;color:var(--subtle);margin-top:2px">Select any vessel to open the live 360° tour with the side-panel analytics drawer</div>
+                </div>
+                <input class="search-in" value="${state.search}" oninput="state.search=this.value;render()" placeholder="Search boats...">
+              </div>
+              <div class="dir-grid">
+                ${list.map(x => {
+                  const xs = x.stats[state.range];
+                  return `
+                    <button class="dir-card" onclick="openTourInsights('${x.id}','drive')">
+                      <div class="dir-cover">
+                        <img src="${x.thumb}" alt="${x.name}">
+                        <span class="dir-badge">YachtWay 3D Tour</span>
+                        <span class="dir-cta">Open with Insights &rarr;</span>
+                      </div>
+                      <div class="dir-body">
+                        <div class="dir-title">${x.name}</div>
+                        <div class="dir-meta">${x.meta}</div>
+                        <div class="dir-stats tabular">
+                          <div><span>Viewers (${state.range}d)</span><strong>${xs.viewers}</strong></div>
+                          <div><span>Avg visit</span><strong>${fmtSec(xs.avg)}</strong></div>
+                          <div><span>Inquiries</span><strong>${xs.leads}</strong></div>
+                        </div>
+                      </div>
+                    </button>`;
+                }).join('')}
+              </div>
+            `}
+          </main>
+        </div>
+      </div>
+    </div>`;
+}
+
+function renderAnalytics() {
+  const totV = TOURS.reduce((a, x) => a + x.stats[state.range].viewers, 0);
+  const totL = TOURS.reduce((a, x) => a + x.stats[state.range].leads, 0);
+  const q = state.search.toLowerCase();
+  const list = TOURS.filter(x => (x.name + ' ' + x.broker).toLowerCase().includes(q));
+  return `
+    <div class="wrap">
+      <div class="pa-stack">
+        <div class="pa-head">
+          <div class="pa-top">
+            <div style="display:flex;align-items:center;gap:12px">
+              <div class="pa-avatar">DY</div>
+              <div>
+                <div style="font:600 17px/22px Poppins,sans-serif">Denison Yachting · Analytics</div>
+                <div style="font-size:12px;color:var(--subtle)">Existing Profile Analytics with 3D Tours table launching the live 360° + side panel</div>
+              </div>
+            </div>
+            <div class="seg">
+              <button class="${state.range === '7' ? 'on' : ''}" onclick="state.range='7';render()">Last 7 days</button>
+              <button class="${state.range === '30' ? 'on' : ''}" onclick="state.range='30';render()">Last 30 days</button>
+            </div>
+          </div>
+
+          <div class="pa-kpis">
+            <div class="pa-kpi">
+              <div class="pa-kpi-lbl">Total Listings</div>
+              <div class="pa-kpi-num tabular">42 <small>Active</small></div>
+            </div>
+            <div class="pa-kpi">
+              <div class="pa-kpi-lbl">Engaged Media</div>
+              <div style="font-size:12px;display:flex;flex-direction:column;gap:4px;margin-top:4px">
+                <div style="display:flex;justify-content:space-between"><span>Photos</span><strong>54%</strong></div>
+                <div style="display:flex;justify-content:space-between;color:var(--purple)"><span>Virtual Tour (3D Tour)</span><strong>28%</strong></div>
+              </div>
+            </div>
+            <div class="pa-kpi hl">
+              <div class="pa-kpi-lbl">3D Tour Rollup (${TOURS.length} tours)</div>
+              <div class="pa-kpi-num tabular">${totV} <small>viewers · ${totL} inquiries</small></div>
+            </div>
+          </div>
+        </div>
+
+        <div class="pa-tabs">
+          ${[['leader-board','Leader Board'],['my-listings','My Listings'],['3d-tours',`3D Tours (${TOURS.length})`],['brokers','Brokers'],['messages','Messages']].map(([k, lbl]) => `
+            <button class="pa-tab ${state.analyticsTab === k ? 'on' : ''}" onclick="state.analyticsTab='${k}';render()">${lbl}</button>
+          `).join('')}
+        </div>
+
+        ${state.analyticsTab === '3d-tours' ? `
+          <div class="card">
+            <div class="tbl-head">
+              <div>
+                <div style="font-size:14px;font-weight:600">Pick a 3D Tour</div>
+                <div style="font-size:12px;color:var(--subtle)">Click any row to open the real interactive 360° tour with the analytics side panel</div>
+              </div>
+              <input class="search-in" value="${state.search}" oninput="state.search=this.value;render()" placeholder="Filter by yacht or broker...">
+            </div>
+            <div style="overflow-x:auto">
+              <table class="yw-tbl">
+                <thead>
+                  <tr>
+                    <th>3D Tour / Vessel</th>
+                    <th>Listed By</th>
+                    <th class="num">Viewers</th>
+                    <th class="num">Avg Visit</th>
+                    <th>Top Spot</th>
+                    <th class="num">Inquiries</th>
+                    <th class="num">Insights</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  ${list.map(x => {
+                    const xs = x.stats[state.range];
+                    return `
+                      <tr onclick="openTourInsights('${x.id}','analytics')">
+                        <td>
+                          <div class="row-boat">
+                            <img src="${x.thumb}" alt="${x.name}">
+                            <div>
+                              <div class="row-title">${x.name}</div>
+                              <div class="row-meta">${x.meta}</div>
+                            </div>
+                          </div>
+                        </td>
+                        <td style="color:#575760">${x.broker}</td>
+                        <td class="num tabular" style="font-weight:600">${xs.viewers}</td>
+                        <td class="num tabular">${fmtSec(xs.avg)}</td>
+                        <td>${x.topSpot} <span style="font-size:12px;color:var(--subtle)">(${x.topShare}%)</span></td>
+                        <td class="num tabular" style="font-weight:600;color:var(--purple)">${xs.leads}</td>
+                        <td class="num"><span class="pill-btn">Open 360 + Panel &rarr;</span></td>
+                      </tr>`;
+                  }).join('')}
+                </tbody>
+              </table>
+            </div>
+          </div>
+        ` : state.analyticsTab === 'my-listings' ? `
+          <div class="card">
+            <div class="tbl-head">
+              <div style="font-size:14px;font-weight:600">My Listings (click any 3D Tour pill to launch the live 360° tour + side panel)</div>
+            </div>
+            <table class="yw-tbl">
+              <tbody>
+                ${TOURS.map(x => `
+                  <tr onclick="openTourInsights('${x.id}','analytics')">
+                    <td>
+                      <div class="row-boat">
+                        <img src="${x.thumb}" alt="${x.name}">
+                        <div class="row-title">${x.name}</div>
+                      </div>
+                    </td>
+                    <td style="color:#575760">${x.broker}</td>
+                    <td class="num"><span class="pill-btn">3D Tour · ${x.stats[state.range].viewers} viewers &rarr;</span></td>
+                  </tr>
+                `).join('')}
+              </tbody>
+            </table>
+          </div>
+        ` : `
+          <div class="card" style="padding:36px;text-align:center;color:var(--subtle);font-size:13px">
+            Switch to <strong>3D Tours</strong> or <strong>My Listings</strong> to pick a vessel and open the live 360° tour + side-panel insights.
+          </div>`}
+      </div>
+    </div>`;
+}
+
+function renderSplit() {
+  const t = curTour();
+  return `
+    <div class="live-stage">
+      <div id="liveLoader" class="live-loader">
+        <div class="spinner"></div>
+        <div>Loading ${t.name} 3D Tour and side-panel analytics...</div>
+      </div>
+      <iframe
+        id="tourFrame"
+        src="${t.ownerUrl}"
+        title="${t.name} 3D Tour Analytics"
+        allow="fullscreen; xr-spatial-tracking; gyroscope; accelerometer"
+        onload="onTourFrameLoad(this)"
+      ></iframe>
+    </div>`;
+}
+
+function render() {
+  renderTopBar();
+  document.getElementById('app').innerHTML =
+    state.surface === 'split' ? renderSplit() :
+    state.surface === 'drive' ? renderDrive() :
+    renderAnalytics();
+}
+
+render();
+</script>
+</body>
+</html>
